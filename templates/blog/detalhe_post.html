@@ -1,0 +1,257 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}{{ post.titulo }} - EcoVida{% endblock %}
+
+{% block content %}
+<article class="container py-5">
+    <!-- Header do Post -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'blog:home' %}" class="text-decoration-none">Início</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'blog:lista_posts' %}" class="text-decoration-none">Posts</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="{% url 'blog:lista_posts' %}?categoria={{ post.categoria.slug }}" 
+                           class="text-decoration-none">{{ post.categoria.nome }}</a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ post.titulo|truncatewords:5 }}</li>
+                </ol>
+            </nav>
+
+            <!-- Meta info -->
+            <div class="mb-3">
+                <span class="badge rounded-pill fs-6" 
+                      style="background-color: {{ post.categoria.cor }};">
+                    {{ post.categoria.nome }}
+                </span>
+                {% if post.destaque %}
+                <span class="badge bg-warning text-dark ms-2">
+                    <i class="fas fa-star me-1"></i>Destaque
+                </span>
+                {% endif %}
+            </div>
+
+            <!-- Título -->
+            <h1 class="display-5 fw-bold text-success mb-4">{{ post.titulo }}</h1>
+
+            <!-- Meta informações -->
+            <div class="d-flex flex-wrap align-items-center mb-4 text-muted">
+                <div class="me-4 mb-2">
+                    <i class="fas fa-user me-2"></i>
+                    Por <strong>{{ post.autor.first_name|default:post.autor.username }}</strong>
+                </div>
+                <div class="me-4 mb-2">
+                    <i class="fas fa-calendar me-2"></i>
+                    {{ post.data_publicacao|date:"d/m/Y" }}
+                </div>
+                <div class="me-4 mb-2">
+                    <i class="fas fa-eye me-2"></i>
+                    {{ post.visualizacoes }} visualizações
+                </div>
+                <div class="me-4 mb-2">
+                    <i class="fas fa-clock me-2"></i>
+                    {{ post.conteudo|wordcount|floatformat:0 }} palavras
+                </div>
+            </div>
+
+            <!-- Resumo -->
+            <div class="alert alert-light border-start border-success border-4">
+                <h6 class="text-success mb-2">
+                    <i class="fas fa-info-circle me-2"></i>Resumo
+                </h6>
+                <p class="mb-0 fs-5">{{ post.resumo }}</p>
+            </div>
+
+            <!-- Botões de compartilhamento -->
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <button onclick="shareOnFacebook('{{ request.build_absolute_uri }}', '{{ post.titulo|escapejs }}')" 
+                        class="btn btn-outline-primary btn-sm">
+                    <i class="fab fa-facebook-f me-1"></i>Facebook
+                </button>
+                <button onclick="shareOnTwitter('{{ request.build_absolute_uri }}', '{{ post.titulo|escapejs }}')" 
+                        class="btn btn-outline-info btn-sm">
+                    <i class="fab fa-twitter me-1"></i>Twitter
+                </button>
+                <button onclick="shareOnWhatsApp('{{ request.build_absolute_uri }}', '{{ post.titulo|escapejs }}')" 
+                        class="btn btn-outline-success btn-sm">
+                    <i class="fab fa-whatsapp me-1"></i>WhatsApp
+                </button>
+                <button onclick="copyToClipboard('{{ request.build_absolute_uri }}')" 
+                        class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-link me-1"></i>Copiar Link
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Imagem de destaque -->
+    {% if post.imagem_destaque %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <img src="{{ post.imagem_destaque.url }}" 
+                 alt="{{ post.titulo }}" 
+                 class="img-fluid rounded shadow w-100" 
+                 style="max-height: 500px; object-fit: cover;">
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Conteúdo do post -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="post-content">
+                {{ post.conteudo|linebreaks }}
+            </div>
+
+            <!-- Tags do post (se implementar) -->
+            <div class="mt-5 pt-4 border-top">
+                <h6 class="text-success mb-3">
+                    <i class="fas fa-tags me-2"></i>Categoria
+                </h6>
+                <a href="{% url 'blog:lista_posts' %}?categoria={{ post.categoria.slug }}" 
+                   class="badge rounded-pill text-decoration-none" 
+                   style="background-color: {{ post.categoria.cor }}; font-size: 0.9rem; padding: 0.5rem 1rem;">
+                    {{ post.categoria.nome }}
+                </a>
+            </div>
+
+            <!-- Informações do autor -->
+            <div class="mt-5 p-4 bg-light rounded">
+                <h6 class="text-success mb-3">
+                    <i class="fas fa-user me-2"></i>Sobre o Autor
+                </h6>
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle bg-success d-flex align-items-center justify-content-center me-3" 
+                         style="width: 60px; height: 60px;">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1">{{ post.autor.first_name|default:post.autor.username }}</h6>
+                        <p class="text-muted mb-0">
+                            Apaixonado por sustentabilidade e meio ambiente.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</article>
+
+<!-- Posts Relacionados -->
+{% if posts_relacionados %}
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h3 class="text-center text-success fw-bold">
+                    <i class="fas fa-newspaper me-3"></i>Posts Relacionados
+                </h3>
+                <p class="text-center text-muted">Outros artigos sobre {{ post.categoria.nome }}</p>
+            </div>
+        </div>
+        
+        <div class="row">
+            {% for post_relacionado in posts_relacionados %}
+            <div class="col-lg-4 mb-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    {% if post_relacionado.imagem_destaque %}
+                    <img src="{{ post_relacionado.imagem_destaque.url }}" 
+                         class="card-img-top" 
+                         alt="{{ post_relacionado.titulo }}"
+                         style="height: 180px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" 
+                         style="height: 180px;">
+                        <i class="fas fa-leaf text-success" style="font-size: 2rem;"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="card-title">{{ post_relacionado.titulo }}</h6>
+                        <p class="card-text text-muted small flex-grow-1">
+                            {{ post_relacionado.resumo|truncatewords:15 }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                {{ post_relacionado.data_publicacao|date:"d/m" }}
+                            </small>
+                            <a href="{{ post_relacionado.get_absolute_url }}" 
+                               class="btn btn-outline-success btn-sm">
+                                Ler <i class="fas fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Seção de Comentários -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <h4 class="text-success fw-bold mb-4">
+                    <i class="fas fa-comments me-3"></i>
+                    Comentários ({{ comentarios.count }})
+                </h4>
+
+                <!-- Lista de comentários -->
+                {% for comentario in comentarios %}
+                <div class="comment mb-4 p-3 bg-light rounded">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="mb-0">
+                            <i class="fas fa-user-circle me-2 text-success"></i>
+                            {{ comentario.nome }}
+                        </h6>
+                        <small class="text-muted">
+                            {{ comentario.data_criacao|date:"d/m/Y H:i" }}
+                        </small>
+                    </div>
+                    <p class="mb-0">{{ comentario.conteudo|linebreaks }}</p>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-comment-slash" style="font-size: 3rem;"></i>
+                    <p class="mt-3">Ainda não há comentários. Seja o primeiro a comentar!</p>
+                </div>
+                {% endfor %}
+
+                <!-- Formulário de comentário -->
+                <div class="comment-form mt-5">
+                    <h5 class="text-success mb-3">
+                        <i class="fas fa-pencil-alt me-2"></i>Deixe seu comentário
+                    </h5>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                {{ form_comentario.nome }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form_comentario.email }}
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            {{ form_comentario.conteudo }}
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-paper-plane me-2"></i>Enviar Comentário
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
