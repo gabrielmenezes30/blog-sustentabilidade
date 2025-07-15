@@ -1,0 +1,356 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}Calculadora de Pegada de Carbono - EcoVida{% endblock %}
+
+{% block extra_css %}
+<style>
+.form-section {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    border-left: 4px solid #28a745;
+}
+
+.progress-bar-custom {
+    height: 6px;
+    background: linear-gradient(90deg, #28a745 0%, #20c997 50%, #17a2b8 100%);
+    border-radius: 3px;
+}
+
+.form-step {
+    display: none;
+}
+
+.form-step.active {
+    display: block;
+    animation: fadeInUp 0.5s ease;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.quick-calc-card {
+    position: sticky;
+    top: 100px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Header -->
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h1 class="display-5 fw-bold text-success mb-3">
+                <i class="fas fa-calculator me-3"></i>Calculadora de Pegada de Carbono
+            </h1>
+            <p class="lead text-muted">
+                Descubra qual é sua pegada de carbono e receba dicas personalizadas para reduzi-la
+            </p>
+        </div>
+    </div>
+
+    <!-- Informações rápidas -->
+    <div class="row mb-5">
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card border-0 bg-primary text-white h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-globe-americas mb-3" style="font-size: 2rem;"></i>
+                    <h6>Média Mundial</h6>
+                    <h4 class="fw-bold">{{ medias.mundial_anual }} kg CO₂/ano</h4>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card border-0 bg-success text-white h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-flag mb-3" style="font-size: 2rem;"></i>
+                    <h6>Média Brasileira</h6>
+                    <h4 class="fw-bold">{{ medias.brasileira_anual }} kg CO₂/ano</h4>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4 col-md-6 mb-3">
+            <div class="card border-0 bg-warning text-dark h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-target mb-3" style="font-size: 2rem;"></i>
+                    <h6>Meta Ideal</h6>
+                    <h4 class="fw-bold">< 2000 kg CO₂/ano</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Formulário Principal -->
+        <div class="col-lg-8">
+            <!-- Barra de Progresso -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <small class="text-muted">Progresso</small>
+                    <small class="text-muted"><span id="progress-text">0%</span></small>
+                </div>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar bg-success" id="progress-bar" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <form method="post" id="calculadora-form">
+                {% csrf_token %}
+                
+                <!-- Etapa 1: Informações Básicas -->
+                <div class="form-step active" data-step="1">
+                    <div class="form-section">
+                        <h4 class="text-success mb-4">
+                            <i class="fas fa-user me-2"></i>Informações Básicas
+                        </h4>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.usuario_nome.label }}</label>
+                                {{ form.usuario_nome }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.usuario_email.label }}</label>
+                                {{ form.usuario_email }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etapa 2: Transporte -->
+                <div class="form-step" data-step="2">
+                    <div class="form-section">
+                        <h4 class="text-success mb-4">
+                            <i class="fas fa-car me-2"></i>Transporte
+                        </h4>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.km_carro_mes.label }}</label>
+                                {{ form.km_carro_mes }}
+                                <div class="form-text">{{ form.km_carro_mes.help_text }}</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.km_moto_mes.label }}</label>
+                                {{ form.km_moto_mes }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.km_onibus_mes.label }}</label>
+                                {{ form.km_onibus_mes }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.voos_nacionais_ano.label }}</label>
+                                {{ form.voos_nacionais_ano }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.voos_internacionais_ano.label }}</label>
+                                {{ form.voos_internacionais_ano }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etapa 3: Energia -->
+                <div class="form-step" data-step="3">
+                    <div class="form-section">
+                        <h4 class="text-success mb-4">
+                            <i class="fas fa-bolt me-2"></i>Energia Doméstica
+                        </h4>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.kwh_eletricidade_mes.label }}</label>
+                                {{ form.kwh_eletricidade_mes }}
+                                <div class="form-text">{{ form.kwh_eletricidade_mes.help_text }}</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.gas_botijao_mes.label }}</label>
+                                {{ form.gas_botijao_mes }}
+                                <div class="form-text">{{ form.gas_botijao_mes.help_text }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etapa 4: Alimentação e Consumo -->
+                <div class="form-step" data-step="4">
+                    <div class="form-section">
+                        <h4 class="text-success mb-4">
+                            <i class="fas fa-utensils me-2"></i>Alimentação e Consumo
+                        </h4>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.tipo_dieta.label }}</label>
+                                {{ form.tipo_dieta }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.roupas_novas_mes.label }}</label>
+                                {{ form.roupas_novas_mes }}
+                                <div class="form-text">{{ form.roupas_novas_mes.help_text }}</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">{{ form.produtos_eletronicos_ano.label }}</label>
+                                {{ form.produtos_eletronicos_ano }}
+                                <div class="form-text">{{ form.produtos_eletronicos_ano.help_text }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botões de navegação -->
+                <div class="d-flex justify-content-between mt-4">
+                    <button type="button" class="btn btn-outline-secondary" id="prev-btn" style="display: none;">
+                        <i class="fas fa-arrow-left me-2"></i>Anterior
+                    </button>
+                    <button type="button" class="btn btn-success" id="next-btn">
+                        Próximo <i class="fas fa-arrow-right ms-2"></i>
+                    </button>
+                    <button type="submit" class="btn btn-success" id="submit-btn" style="display: none;">
+                        <i class="fas fa-calculator me-2"></i>Calcular Pegada
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Calculadora Rápida -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm quick-calc-card">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-tachometer-alt me-2"></i>Cálculo Rápido
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <form id="quick-calc">
+                        <div class="mb-3">
+                            <label class="form-label small">Km de carro/mês</label>
+                            <input type="number" class="form-control form-control-sm" id="quick-carro" value="0" min="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">kWh eletricidade/mês</label>
+                            <input type="number" class="form-control form-control-sm" id="quick-kwh" value="200" min="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">Tipo de dieta</label>
+                            <select class="form-select form-select-sm" id="quick-dieta">
+                                <option value="carnivora">Carnívora</option>
+                                <option value="onivora" selected>Onívora</option>
+                                <option value="vegetariana">Vegetariana</option>
+                                <option value="vegana">Vegana</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-outline-success btn-sm w-100" onclick="calcularRapido()">
+                            Calcular
+                        </button>
+                    </form>
+                    
+                    <div id="quick-result" class="mt-3" style="display: none;">
+                        <div class="alert alert-info">
+                            <strong>Estimativa:</strong><br>
+                            <span id="quick-total"></span> kg CO₂/mês
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dicas Gerais -->
+            {% if dicas_gerais %}
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>Dicas Rápidas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% for dica in dicas_gerais %}
+                    <div class="mb-3 pb-3 {% if not forloop.last %}border-bottom{% endif %}">
+                        <h6 class="text-success small">{{ dica.titulo }}</h6>
+                        <p class="small text-muted mb-0">{{ dica.descricao|truncatewords:15 }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+let currentStep = 1;
+const totalSteps = 4;
+
+function updateProgress() {
+    const progress = (currentStep / totalSteps) * 100;
+    document.getElementById('progress-bar').style.width = progress + '%';
+    document.getElementById('progress-text').textContent = Math.round(progress) + '%';
+}
+
+function showStep(step) {
+    // Esconder todas as etapas
+    document.querySelectorAll('.form-step').forEach(el => {
+        el.classList.remove('active');
+    });
+    
+    // Mostrar etapa atual
+    document.querySelector(`[data-step="${step}"]`).classList.add('active');
+    
+    // Atualizar botões
+    document.getElementById('prev-btn').style.display = step > 1 ? 'block' : 'none';
+    document.getElementById('next-btn').style.display = step < totalSteps ? 'block' : 'none';
+    document.getElementById('submit-btn').style.display = step === totalSteps ? 'block' : 'none';
+    
+    updateProgress();
+}
+
+document.getElementById('next-btn').addEventListener('click', function() {
+    if (currentStep < totalSteps) {
+        currentStep++;
+        showStep(currentStep);
+    }
+});
+
+document.getElementById('prev-btn').addEventListener('click', function() {
+    if (currentStep > 1) {
+        currentStep--;
+        showStep(currentStep);
+    }
+});
+
+function calcularRapido() {
+    const carro = parseFloat(document.getElementById('quick-carro').value) || 0;
+    const kwh = parseFloat(document.getElementById('quick-kwh').value) || 0;
+    const dieta = document.getElementById('quick-dieta').value;
+    
+    // Fatores simplificados
+    const pegadaCarro = carro * 0.12;
+    const pegadaEnergia = kwh * 0.074;
+    const pegadaDieta = {
+        'carnivora': 70,
+        'onivora': 50,
+        'vegetariana': 30,
+        'vegana': 20
+    }[dieta];
+    
+    const total = pegadaCarro + pegadaEnergia + pegadaDieta;
+    
+    document.getElementById('quick-total').textContent = total.toFixed(1);
+    document.getElementById('quick-result').style.display = 'block';
+}
+
+// Inicializar
+updateProgress();
+</script>
+{% endblock %}

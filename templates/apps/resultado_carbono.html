@@ -1,0 +1,522 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}Resultado da Calculadora - EcoVida{% endblock %}
+
+{% block extra_css %}
+<style>
+.result-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px;
+    padding: 3rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.result-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(180deg); }
+}
+
+.comparison-badge {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    background: #ff6b6b;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 25px;
+    font-weight: bold;
+    transform: rotate(15deg);
+}
+
+.progress-ring {
+    transform: rotate(-90deg);
+}
+
+.progress-ring-circle {
+    transition: stroke-dasharray 0.35s;
+    fill: transparent;
+    stroke-width: 8;
+}
+
+.breakdown-chart {
+    position: relative;
+    height: 300px;
+}
+
+.tip-priority-high {
+    border-left: 4px solid #dc3545;
+}
+
+.tip-priority-medium {
+    border-left: 4px solid #ffc107;
+}
+
+.tip-priority-low {
+    border-left: 4px solid #28a745;
+}
+
+.action-button {
+    transition: all 0.3s ease;
+}
+
+.action-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Header com resultado principal -->
+    <div class="row mb-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="result-card">
+                <h1 class="display-4 fw-bold mb-2">{{ calculo.total_co2_ano|floatformat:0 }}</h1>
+                <p class="h4 mb-4">kg CO₂ por ano</p>
+                <p class="lead">{{ calculo.usuario_nome }}, esta é sua pegada de carbono anual</p>
+                
+                <!-- Comparação -->
+                {% if calculo.total_co2_ano > 6000 %}
+                    <div class="comparison-badge">Acima da média</div>
+                {% elif calculo.total_co2_ano > 2000 %}
+                    <div class="comparison-badge bg-warning">Na média</div>
+                {% else %}
+                    <div class="comparison-badge bg-success">Abaixo da meta!</div>
+                {% endif %}
+                
+                <!-- Ring Progress -->
+                <div class="mt-4">
+                    <svg class="progress-ring" width="120" height="120">
+                        <circle
+                            class="progress-ring-circle"
+                            stroke="#ffffff40"
+                            cx="60"
+                            cy="60"
+                            r="50">
+                        </circle>
+                        <circle
+                            class="progress-ring-circle"
+                            stroke="#ffffff"
+                            cx="60"
+                            cy="60"
+                            r="50"
+                            stroke-dasharray="{{ progress_percentage }}, 100">
+                        </circle>
+                    </svg>
+                    <p class="mt-2 small">Comparado à meta de 2000 kg/ano</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparações -->
+    <div class="row mb-5">
+        <div class="col-md-4 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-globe-americas text-primary mb-3" style="font-size: 2rem;"></i>
+                    <h6>Média Mundial</h6>
+                    <h4>4.800 kg CO₂/ano</h4>
+                    {% if comparacoes.mundial.acima %}
+                        <span class="badge bg-danger">{{ comparacoes.mundial.diferenca|floatformat:0 }} kg acima</span>
+                    {% else %}
+                        <span class="badge bg-success">{{ comparacoes.mundial.diferenca|floatformat:0 }} kg abaixo</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-flag text-success mb-3" style="font-size: 2rem;"></i>
+                    <h6>Média Brasileira</h6>
+                    <h4>2.300 kg CO₂/ano</h4>
+                    {% if comparacoes.brasileira.acima %}
+                        <span class="badge bg-danger">{{ comparacoes.brasileira.diferenca|floatformat:0 }} kg acima</span>
+                    {% else %}
+                        <span class="badge bg-success">{{ comparacoes.brasileira.diferenca|floatformat:0 }} kg abaixo</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-3">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-target text-warning mb-3" style="font-size: 2rem;"></i>
+                    <h6>Meta Sustentável</h6>
+                    <h4>2.000 kg CO₂/ano</h4>
+                    {% if comparacoes.meta.acima %}
+                        <span class="badge bg-danger">{{ comparacoes.meta.diferenca|floatformat:0 }} kg acima</span>
+                    {% else %}
+                        <span class="badge bg-success">Parabéns! Meta atingida!</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detalhamento por categoria -->
+    <div class="row mb-5">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Detalhamento por Categoria
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="breakdown-chart">
+                        <canvas id="pieChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>Valores Detalhados
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-8">
+                            <i class="fas fa-car text-danger me-2"></i>Transporte
+                        </div>
+                        <div class="col-4 text-end">
+                            <strong>{{ calculo.co2_transporte_ano|floatformat:0 }} kg</strong>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-8">
+                            <i class="fas fa-bolt text-warning me-2"></i>Energia
+                        </div>
+                        <div class="col-4 text-end">
+                            <strong>{{ calculo.co2_energia_ano|floatformat:0 }} kg</strong>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-8">
+                            <i class="fas fa-utensils text-info me-2"></i>Alimentação
+                        </div>
+                        <div class="col-4 text-end">
+                            <strong>{{ calculo.co2_alimentacao_ano|floatformat:0 }} kg</strong>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-8">
+                            <i class="fas fa-shopping-bag text-success me-2"></i>Consumo
+                        </div>
+                        <div class="col-4 text-end">
+                            <strong>{{ calculo.co2_consumo_ano|floatformat:0 }} kg</strong>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-8">
+                            <strong>Total Anual</strong>
+                        </div>
+                        <div class="col-4 text-end">
+                            <strong class="text-primary">{{ calculo.total_co2_ano|floatformat:0 }} kg</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recomendações do Blog -->
+    {% if posts_recomendados or dicas_blog %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h3 class="mb-4">
+                <i class="fas fa-book-open text-info me-2"></i>
+                Conteúdo Recomendado Baseado no seu Perfil
+            </h3>
+            
+            {% if categorias_foco %}
+            <div class="alert alert-info mb-4">
+                <i class="fas fa-bullseye me-2"></i>
+                <strong>Áreas de foco para você:</strong> 
+                {% for categoria in categorias_foco %}
+                    <span class="badge bg-primary me-1">{{ categoria }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- Posts do Blog Recomendados -->
+            {% if posts_recomendados %}
+            <div class="mb-4">
+                <h5 class="mb-3">
+                    <i class="fas fa-newspaper text-primary me-2"></i>
+                    Artigos Recomendados
+                </h5>
+                <div class="row">
+                    {% for post in posts_recomendados %}
+                    <div class="col-lg-6 mb-3">
+                        <div class="card h-100 border-0 shadow-sm">
+                            {% if post.imagem %}
+                            <img src="{{ post.imagem.url }}" class="card-img-top" alt="{{ post.titulo }}" style="height: 200px; object-fit: cover;">
+                            {% endif %}
+                            <div class="card-body">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge bg-{{ post.categoria.cor }} me-2">{{ post.categoria.nome }}</span>
+                                    <small class="text-muted">{{ post.data_publicacao|date:"d/m/Y" }}</small>
+                                </div>
+                                <h6 class="card-title">{{ post.titulo }}</h6>
+                                <p class="card-text text-muted small">{{ post.resumo|truncatewords:15 }}</p>
+                                <a href="{% url 'blog:post_detail' post.slug %}" class="btn btn-outline-primary btn-sm">
+                                    Ler artigo <i class="fas fa-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Dicas do Blog -->
+            {% if dicas_blog %}
+            <div class="mb-4">
+                <h5 class="mb-3">
+                    <i class="fas fa-leaf text-success me-2"></i>
+                    Dicas Sustentáveis Relacionadas
+                </h5>
+                <div class="row">
+                    {% for dica in dicas_blog %}
+                    <div class="col-lg-4 mb-3">
+                        <div class="card h-100 border-start border-success border-3">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center mb-2">
+                                    <i class="fas fa-{{ dica.icone|default:'leaf' }} text-success me-2"></i>
+                                    <h6 class="card-title mb-0">{{ dica.titulo }}</h6>
+                                </div>
+                                <p class="card-text small text-muted">{{ dica.descricao|truncatewords:20 }}</p>
+                                {% if dica.impacto_ambiental %}
+                                <div class="alert alert-success small mb-2">
+                                    <i class="fas fa-seedling me-1"></i>
+                                    {{ dica.impacto_ambiental }}
+                                </div>
+                                {% endif %}
+                                <a href="{% url 'blog:dicas_sustentaveis' %}#dica-{{ dica.id }}" class="btn btn-outline-success btn-sm">
+                                    Ver dica completa
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Dicas Personalizadas -->
+    {% if dicas_personalizadas %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h3 class="mb-4">
+                <i class="fas fa-lightbulb text-warning me-2"></i>
+                Dicas Personalizadas para Reduzir sua Pegada
+            </h3>
+            
+            <div class="row">
+                {% for dica in dicas_personalizadas %}
+                <div class="col-lg-4 mb-4">
+                    <div class="card h-100 tip-priority-{{ dica.prioridade }}">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="bg-light rounded-circle p-2 me-3">
+                                    {% if dica.categoria == 'transporte' %}
+                                        <i class="fas fa-car text-danger"></i>
+                                    {% elif dica.categoria == 'energia' %}
+                                        <i class="fas fa-bolt text-warning"></i>
+                                    {% elif dica.categoria == 'alimentacao' %}
+                                        <i class="fas fa-utensils text-info"></i>
+                                    {% else %}
+                                        <i class="fas fa-leaf text-success"></i>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <h6 class="mb-0">{{ dica.titulo }}</h6>
+                                    <small class="text-muted">{{ dica.get_categoria_display }}</small>
+                                </div>
+                            </div>
+                            
+                            <p class="text-muted">{{ dica.descricao }}</p>
+                            
+                            {% if dica.reducao_estimada_kg_ano %}
+                            <div class="alert alert-success small mb-0">
+                                <i class="fas fa-arrow-down me-1"></i>
+                                Redução estimada: {{ dica.reducao_estimada_kg_ano }} kg CO₂/ano
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Ações -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5 class="mb-4">O que fazer agora?</h5>
+                    
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'apps:calculadora_carbono' %}" class="btn btn-outline-primary w-100 action-button">
+                                <i class="fas fa-redo mb-2 d-block"></i>
+                                Nova Simulação
+                            </a>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'apps:comparar_calculos' %}" class="btn btn-outline-success w-100 action-button">
+                                <i class="fas fa-chart-line mb-2 d-block"></i>
+                                Comparar Resultados
+                            </a>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'blog:dicas_sustentaveis' %}" class="btn btn-outline-warning w-100 action-button">
+                                <i class="fas fa-lightbulb mb-2 d-block"></i>
+                                Mais Dicas
+                            </a>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <button class="btn btn-outline-info w-100 action-button" onclick="compartilhar()">
+                                <i class="fas fa-share mb-2 d-block"></i>
+                                Compartilhar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+// Dados para o gráfico
+const chartData = {
+    labels: ['Transporte', 'Energia', 'Alimentação', 'Consumo'],
+    datasets: [{
+        data: [
+            {{ calculo.co2_transporte_ano|floatformat:1 }},
+            {{ calculo.co2_energia_ano|floatformat:1 }},
+            {{ calculo.co2_alimentacao_ano|floatformat:1 }},
+            {{ calculo.co2_consumo_ano|floatformat:1 }}
+        ],
+        backgroundColor: [
+            '#dc3545',
+            '#ffc107',
+            '#17a2b8',
+            '#28a745'
+        ],
+        borderWidth: 2,
+        borderColor: '#fff'
+    }]
+};
+
+// Configuração do gráfico
+const config = {
+    type: 'doughnut',
+    data: chartData,
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 20,
+                    usePointStyle: true
+                }
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        const value = context.parsed;
+                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                        const percentage = ((value / total) * 100).toFixed(1);
+                        return context.label + ': ' + value.toFixed(0) + ' kg (' + percentage + '%)';
+                    }
+                }
+            }
+        }
+    }
+};
+
+// Criar o gráfico
+const ctx = document.getElementById('pieChart').getContext('2d');
+new Chart(ctx, config);
+
+// Função de compartilhamento
+function compartilhar() {
+    if (navigator.share) {
+        navigator.share({
+            title: 'Minha Pegada de Carbono - EcoVida',
+            text: `Calculei minha pegada de carbono: {{ calculo.total_co2_ano|floatformat:0 }} kg CO₂/ano. Calcule a sua também!`,
+            url: window.location.origin + '{% url "apps:calculadora_carbono" %}'
+        });
+    } else {
+        // Fallback - copiar para clipboard
+        const texto = `Calculei minha pegada de carbono: {{ calculo.total_co2_ano|floatformat:0 }} kg CO₂/ano. Calcule a sua também em: ${window.location.origin}{% url "apps:calculadora_carbono" %}`;
+        navigator.clipboard.writeText(texto).then(() => {
+            alert('Link copiado para a área de transferência!');
+        });
+    }
+}
+
+// Animação do anel de progresso
+document.addEventListener('DOMContentLoaded', function() {
+    const circle = document.querySelector('.progress-ring-circle:last-child');
+    const radius = circle.r.baseVal.value;
+    const circumference = radius * 2 * Math.PI;
+    
+    circle.style.strokeDasharray = `${circumference} ${circumference}`;
+    circle.style.strokeDashoffset = circumference;
+    
+    const progress = parseFloat('{{ progress_percentage|default:0 }}');
+    const offset = circumference - progress / 100 * circumference;
+    
+    setTimeout(() => {
+        circle.style.strokeDashoffset = offset;
+    }, 500);
+});
+</script>
+{% endblock %}

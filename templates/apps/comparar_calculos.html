@@ -1,0 +1,441 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}Comparar Cálculos - EcoVida{% endblock %}
+
+{% block extra_css %}
+<style>
+.comparison-card {
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.comparison-card:hover {
+    border-color: #28a745;
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+.trend-up {
+    color: #dc3545;
+}
+
+.trend-down {
+    color: #28a745;
+}
+
+.trend-neutral {
+    color: #6c757d;
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 3rem;
+    padding-bottom: 2rem;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 0.75rem;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+
+.timeline-item::after {
+    content: '';
+    position: absolute;
+    left: 0.25rem;
+    top: 0.75rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: #28a745;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 2px #28a745;
+}
+
+.timeline-item:last-child::before {
+    display: none;
+}
+
+.chart-container {
+    position: relative;
+    height: 400px;
+}
+
+.filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.filter-chip {
+    background: #e9ecef;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 25px;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.filter-chip.active {
+    background: #28a745;
+    color: white;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 1.5rem;
+    border-radius: 12px;
+    text-align: center;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Header -->
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h1 class="display-5 fw-bold text-success mb-3">
+                <i class="fas fa-chart-line me-3"></i>Comparar Cálculos
+            </h1>
+            <p class="lead text-muted">
+                Acompanhe sua evolução e compare seus cálculos de pegada de carbono
+            </p>
+        </div>
+    </div>
+
+    {% if calculos %}
+    <!-- Estatísticas Gerais -->
+    <div class="stats-grid mb-5">
+        <div class="stat-card">
+            <i class="fas fa-calculator text-primary mb-2" style="font-size: 2rem;"></i>
+            <h4 class="fw-bold">{{ calculos|length }}</h4>
+            <p class="text-muted mb-0">Cálculos Realizados</p>
+        </div>
+        
+        <div class="stat-card">
+            <i class="fas fa-chart-line text-success mb-2" style="font-size: 2rem;"></i>
+            <h4 class="fw-bold">{{ calculo_mais_recente.total_co2_ano|floatformat:0 }} kg</h4>
+            <p class="text-muted mb-0">Último Resultado</p>
+        </div>
+        
+        <div class="stat-card">
+            <i class="fas fa-trophy text-warning mb-2" style="font-size: 2rem;"></i>
+            <h4 class="fw-bold">{{ melhor_resultado.total_co2_ano|floatformat:0 }} kg</h4>
+            <p class="text-muted mb-0">Melhor Resultado</p>
+        </div>
+        
+        <div class="stat-card">
+            {% if tendencia == 'melhora' %}
+                <i class="fas fa-arrow-down text-success mb-2" style="font-size: 2rem;"></i>
+                <h4 class="fw-bold text-success">Melhorando</h4>
+            {% elif tendencia == 'piora' %}
+                <i class="fas fa-arrow-up text-danger mb-2" style="font-size: 2rem;"></i>
+                <h4 class="fw-bold text-danger">Piorando</h4>
+            {% else %}
+                <i class="fas fa-minus text-muted mb-2" style="font-size: 2rem;"></i>
+                <h4 class="fw-bold text-muted">Estável</h4>
+            {% endif %}
+            <p class="text-muted mb-0">Tendência</p>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filter-chips">
+        <button class="filter-chip active" data-period="all">Todos</button>
+        <button class="filter-chip" data-period="30">Últimos 30 dias</button>
+        <button class="filter-chip" data-period="90">Últimos 3 meses</button>
+        <button class="filter-chip" data-period="365">Último ano</button>
+    </div>
+
+    <!-- Gráfico de Evolução -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-area me-2"></i>Evolução da Pegada de Carbono
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="evolutionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de Cálculos -->
+    <div class="row">
+        <div class="col-lg-8">
+            <h4 class="mb-4">Histórico de Cálculos</h4>
+            
+            <div class="timeline">
+                {% for calculo in calculos %}
+                <div class="timeline-item">
+                    <div class="comparison-card card border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h6 class="fw-bold mb-1">{{ calculo.usuario_nome }}</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        {{ calculo.data_calculo|date:"d/m/Y H:i" }}
+                                    </small>
+                                </div>
+                                
+                                <div class="text-end">
+                                    <h5 class="fw-bold mb-0">{{ calculo.total_co2_ano|floatformat:0 }} kg</h5>
+                                    {% if not forloop.last %}
+                                        {% with proximo=calculos|slice:forloop.counter0:forloop.counter|first %}
+                                        {% if calculo.total_co2_ano < proximo.total_co2_ano %}
+                                            <small class="text-success">
+                                                <i class="fas fa-arrow-down"></i>
+                                                -{{ proximo.total_co2_ano|sub:calculo.total_co2_ano|floatformat:0 }} kg
+                                            </small>
+                                        {% elif calculo.total_co2_ano > proximo.total_co2_ano %}
+                                            <small class="text-danger">
+                                                <i class="fas fa-arrow-up"></i>
+                                                +{{ calculo.total_co2_ano|sub:proximo.total_co2_ano|floatformat:0 }} kg
+                                            </small>
+                                        {% else %}
+                                            <small class="text-muted">
+                                                <i class="fas fa-minus"></i>
+                                                Sem mudança
+                                            </small>
+                                        {% endif %}
+                                        {% endwith %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- Breakdown -->
+                            <div class="row text-center">
+                                <div class="col-3">
+                                    <div class="small text-muted">Transporte</div>
+                                    <div class="fw-bold text-danger">{{ calculo.co2_transporte_ano|floatformat:0 }}</div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="small text-muted">Energia</div>
+                                    <div class="fw-bold text-warning">{{ calculo.co2_energia_ano|floatformat:0 }}</div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="small text-muted">Alimentação</div>
+                                    <div class="fw-bold text-info">{{ calculo.co2_alimentacao_ano|floatformat:0 }}</div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="small text-muted">Consumo</div>
+                                    <div class="fw-bold text-success">{{ calculo.co2_consumo_ano|floatformat:0 }}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <a href="{% url 'apps:resultado_carbono' calculo.id %}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-eye me-1"></i>Ver Detalhes
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Sidebar com Insights -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>Insights
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if melhor_categoria %}
+                    <div class="mb-3">
+                        <h6 class="text-success">🏆 Melhor Categoria</h6>
+                        <p class="small text-muted">{{ melhor_categoria.0 }} é sua categoria com menor pegada média ({{ melhor_categoria.1|floatformat:0 }} kg/ano)</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if pior_categoria %}
+                    <div class="mb-3">
+                        <h6 class="text-warning">⚠️ Categoria de Atenção</h6>
+                        <p class="small text-muted">{{ pior_categoria.0 }} é sua categoria com maior pegada ({{ pior_categoria.1|floatformat:0 }} kg/ano)</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if dias_desde_ultimo %}
+                    <div class="mb-3">
+                        <h6 class="text-info">📅 Frequência</h6>
+                        <p class="small text-muted">
+                            {% if dias_desde_ultimo <= 30 %}
+                                Você está acompanhando regularmente sua pegada! Último cálculo há {{ dias_desde_ultimo }} dias.
+                            {% else %}
+                                Que tal fazer um novo cálculo? Último feito há {{ dias_desde_ultimo }} dias.
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Metas -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">
+                        <i class="fas fa-target me-2"></i>Metas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span class="small">Meta Brasileira (2.300 kg)</span>
+                            <span class="small">
+                                {% if calculo_mais_recente.total_co2_ano <= 2300 %}
+                                    <i class="fas fa-check text-success"></i>
+                                {% else %}
+                                    {{ calculo_mais_recente.total_co2_ano|sub:2300|floatformat:0 }} kg acima
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="progress mt-1" style="height: 6px;">
+                            <div class="progress-bar bg-info" style="width: {% widthratio calculo_mais_recente.total_co2_ano 2300 100 %}%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span class="small">Meta Sustentável (2.000 kg)</span>
+                            <span class="small">
+                                {% if calculo_mais_recente.total_co2_ano <= 2000 %}
+                                    <i class="fas fa-check text-success"></i>
+                                {% else %}
+                                    {{ calculo_mais_recente.total_co2_ano|sub:2000|floatformat:0 }} kg acima
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="progress mt-1" style="height: 6px;">
+                            <div class="progress-bar bg-success" style="width: {% widthratio calculo_mais_recente.total_co2_ano 2000 100 %}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% else %}
+    <!-- Estado vazio -->
+    <div class="text-center py-5">
+        <i class="fas fa-chart-line text-muted mb-4" style="font-size: 4rem;"></i>
+        <h4 class="text-muted mb-3">Nenhum cálculo encontrado</h4>
+        <p class="text-muted mb-4">Faça seu primeiro cálculo de pegada de carbono para começar a acompanhar sua evolução.</p>
+        <a href="{% url 'apps:calculadora_carbono' %}" class="btn btn-success">
+            <i class="fas fa-calculator me-2"></i>Fazer Primeiro Cálculo
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+
+<script>
+{% if calculos %}
+// Dados para o gráfico de evolução
+const evolutionData = {
+    labels: [
+        {% for calculo in calculos reversed %}
+        '{{ calculo.data_calculo|date:"d/m/Y" }}'{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ],
+    datasets: [{
+        label: 'Pegada Total (kg CO₂/ano)',
+        data: [
+            {% for calculo in calculos reversed %}
+            {{ calculo.total_co2_ano|floatformat:1 }}{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ],
+        borderColor: '#28a745',
+        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+        borderWidth: 3,
+        fill: true,
+        tension: 0.4
+    }, {
+        label: 'Meta Sustentável',
+        data: Array({{ calculos|length }}).fill(2000),
+        borderColor: '#dc3545',
+        borderDash: [5, 5],
+        borderWidth: 2,
+        fill: false,
+        pointRadius: 0
+    }]
+};
+
+const evolutionConfig = {
+    type: 'line',
+    data: evolutionData,
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+            },
+            tooltip: {
+                mode: 'index',
+                intersect: false,
+            }
+        },
+        scales: {
+            x: {
+                display: true,
+                title: {
+                    display: true,
+                    text: 'Data do Cálculo'
+                }
+            },
+            y: {
+                display: true,
+                title: {
+                    display: true,
+                    text: 'CO₂ (kg/ano)'
+                },
+                beginAtZero: true
+            }
+        }
+    }
+};
+
+// Criar gráfico de evolução
+const evolutionCtx = document.getElementById('evolutionChart').getContext('2d');
+new Chart(evolutionCtx, evolutionConfig);
+
+// Filtros de período
+document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', function() {
+        document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        this.classList.add('active');
+        
+        const period = this.dataset.period;
+        // Aqui você implementaria a lógica de filtro se necessário
+        console.log('Filtro selecionado:', period);
+    });
+});
+{% endif %}
+</script>
+{% endblock %}

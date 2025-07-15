@@ -22,6 +22,7 @@ from django.conf.urls.static import static
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('blog.urls')),
+    path('apps/', include('apps.urls')),
 ]
 
 # Servir arquivos de mídia durante o desenvolvimento
