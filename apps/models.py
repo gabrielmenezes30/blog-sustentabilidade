@@ -5,6 +5,14 @@ import json
 
 class CalculoPegadaCarbono(models.Model):
     # Informações básicas
+    usuario = models.ForeignKey(
+        User, 
+        on_delete=models.CASCADE, 
+        null=True, 
+        blank=True, 
+        related_name='calculos_carbono',
+        verbose_name="Usuário"
+    )
     usuario_nome = models.CharField(max_length=100, verbose_name="Nome")
     usuario_email = models.EmailField(blank=True, verbose_name="Email (opcional)")
     data_calculo = models.DateTimeField(auto_now_add=True)

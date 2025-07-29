@@ -23,6 +23,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('blog.urls')),
     path('apps/', include('apps.urls')),
+    path('accounts/', include('accounts.urls')),
 ]
 
 # Servir arquivos de mídia durante o desenvolvimento

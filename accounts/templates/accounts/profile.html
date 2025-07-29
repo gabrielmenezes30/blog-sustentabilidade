@@ -1,0 +1,263 @@
+{% extends 'blog/base.html' %}
+{% load static %}
+
+{% block title %}Meu Perfil - {{ user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-header {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    color: white;
+    padding: 3rem 0;
+    margin-bottom: 2rem;
+}
+
+.profile-avatar {
+    width: 120px;
+    height: 120px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    margin: 0 auto 1rem;
+}
+
+.stats-card {
+    transition: transform 0.3s ease;
+    border-left: 4px solid;
+}
+
+.stats-card:hover {
+    transform: translateY(-5px);
+}
+
+.stats-card.carbon {
+    border-left-color: #28a745;
+}
+.stats-card.total {
+    border-left-color: #007bff;
+}
+.stats-card.evolution {
+    border-left-color: #ffc107;
+}
+
+.activity-item {
+    border-bottom: 1px solid #e9ecef;
+    padding: 1rem 0;
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.badge {
+    font-size: 0.75rem;
+}
+
+.btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header do Perfil -->
+<div class="profile-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center">
+                <div class="profile-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+            </div>
+            <div class="col-md-9">
+                <h1 class="mb-2">{{ user.get_full_name|default:user.username }}</h1>
+                <p class="mb-3">
+                    <i class="fas fa-at me-2"></i>{{ user.username }}
+                    {% if user.email %}
+                        <span class="ms-3">
+                            <i class="fas fa-envelope me-2"></i>{{ user.email }}
+                        </span>
+                    {% endif %}
+                </p>
+                <p class="mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    Membro desde {{ user.date_joined|date:"F Y" }}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <!-- Estatísticas -->
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card total h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-calculator text-primary" style="font-size: 2.5rem;"></i>
+                    <h3 class="mt-3">{{ total_calculos }}</h3>
+                    <p class="text-muted">Cálculos de Carbono</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card carbon h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-leaf text-success" style="font-size: 2.5rem;"></i>
+                    <h3 class="mt-3">
+                        {% if calculos_usuario.first %}
+                            {{ calculos_usuario.first.pegada_total_anual|floatformat:0 }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </h3>
+                    <p class="text-muted">kg CO₂/ano (atual)</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card stats-card evolution h-100">
+                <div class="card-body text-center">
+                    {% if evolucao %}
+                        <i class="fas fa-{% if evolucao.melhorou %}arrow-down text-success{% else %}arrow-up text-warning{% endif %}" style="font-size: 2.5rem;"></i>
+                        <h3 class="mt-3 {% if evolucao.melhorou %}text-success{% else %}text-warning{% endif %}">
+                            {{ evolucao.percentual|floatformat:1 }}%
+                        </h3>
+                        <p class="text-muted">
+                            {% if evolucao.melhorou %}Melhoria{% else %}Aumento{% endif %}
+                        </p>
+                    {% else %}
+                        <i class="fas fa-medal text-warning" style="font-size: 2.5rem;"></i>
+                        <h3 class="mt-3">0</h3>
+                        <p class="text-muted">Evolução</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Histórico de Cálculos -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Histórico de Cálculos de Pegada de Carbono
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if calculos_usuario %}
+                        {% for calculo in calculos_usuario %}
+                            <div class="activity-item">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <strong class="me-3">Cálculo #{{ forloop.revcounter }}</strong>
+                                            <span class="badge {% if calculo.pegada_total_anual < 2300 %}bg-success{% elif calculo.pegada_total_anual < 4800 %}bg-warning{% else %}bg-danger{% endif %}">
+                                                {{ calculo.pegada_total_anual|floatformat:0 }} kg CO₂/ano
+                                            </span>
+                                        </div>
+                                        <div class="row text-center">
+                                            <div class="col-3">
+                                                <small class="text-muted d-block">Transporte</small>
+                                                <strong class="text-primary">{{ calculo.pegada_transporte|floatformat:0 }}</strong>
+                                            </div>
+                                            <div class="col-3">
+                                                <small class="text-muted d-block">Energia</small>
+                                                <strong class="text-warning">{{ calculo.pegada_energia|floatformat:0 }}</strong>
+                                            </div>
+                                            <div class="col-3">
+                                                <small class="text-muted d-block">Alimentação</small>
+                                                <strong class="text-info">{{ calculo.pegada_alimentacao|floatformat:0 }}</strong>
+                                            </div>
+                                            <div class="col-3">
+                                                <small class="text-muted d-block">Consumo</small>
+                                                <strong class="text-danger">{{ calculo.pegada_consumo|floatformat:0 }}</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-end ms-3">
+                                        <small class="text-muted d-block">{{ calculo.data_calculo|date:"d/m/Y" }}</small>
+                                        <small class="text-muted">{{ calculo.data_calculo|date:"H:i" }}</small>
+                                        <div class="mt-1">
+                                            <a href="{% url 'apps:resultado_carbono' calculo.id %}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                        
+                        {% if total_calculos > 10 %}
+                            <div class="text-center mt-3">
+                                <small class="text-muted">Mostrando os 10 cálculos mais recentes</small>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-seedling text-muted" style="font-size: 2rem;"></i>
+                            <p class="text-muted mt-2">Você ainda não fez nenhum cálculo de pegada de carbono!</p>
+                            <a href="{% url 'apps:calculadora_carbono' %}" class="btn btn-success">
+                                <i class="fas fa-calculator me-2"></i>Fazer Primeiro Cálculo
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Ações Rápidas -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-rocket me-2"></i>Ações Rápidas
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'apps:calculadora_carbono' %}" class="btn btn-success">
+                            <i class="fas fa-calculator me-2"></i>Calcular Pegada de Carbono
+                        </a>
+                        
+                        <a href="{% url 'blog:home' %}" class="btn btn-outline-success">
+                            <i class="fas fa-newspaper me-2"></i>Ver Blog
+                        </a>
+                        
+                        <a href="{% url 'apps:lista_apps' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-tools me-2"></i>Ferramentas
+                        </a>
+                        
+                        <a href="{% url 'accounts:logout' %}" class="btn btn-outline-danger">
+                            <i class="fas fa-sign-out-alt me-2"></i>Sair
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dicas -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>Dica do Dia
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        💡 Comece calculando sua pegada de carbono para descobrir 
+                        como você pode contribuir para um planeta mais sustentável!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

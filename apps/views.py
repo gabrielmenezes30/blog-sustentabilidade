@@ -4,7 +4,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 import json
 from .models import CalculoPegadaCarbono, DicaReducaoCarbono
-from .forms import CalculadoraPegadaCarbonoForm
+from .forms import CalculadoraPegadaCarbonoForm, CalculadoraPegadaCarbonoLogadoForm
 
 def lista_apps(request):
     """Lista todos os apps/ferramentas disponíveis"""
@@ -27,17 +27,33 @@ def lista_apps(request):
 
 def calculadora_carbono(request):
     """Calculadora de pegada de carbono"""
+    # Escolher formulário baseado no status de autenticação
+    if request.user.is_authenticated:
+        FormClass = CalculadoraPegadaCarbonoLogadoForm
+    else:
+        FormClass = CalculadoraPegadaCarbonoForm
+    
     if request.method == 'POST':
-        form = CalculadoraPegadaCarbonoForm(request.POST)
+        form = FormClass(request.POST)
         if form.is_valid():
             calculo = form.save(commit=False)
+            
+            # Para usuários logados, preencher automaticamente nome e email
+            if request.user.is_authenticated:
+                calculo.usuario = request.user
+                calculo.usuario_nome = request.user.get_full_name() or request.user.username
+                calculo.usuario_email = request.user.email
+                messages.success(request, 'Cálculo salvo no seu perfil!')
+            
+            calculo.save()
+            
             # Calcular a pegada de carbono
             pegada_mensal = calculo.calcular_pegada()
             
             # Redirecionar para página de resultados
             return redirect('apps:resultado_carbono', calculo_id=calculo.id)
     else:
-        form = CalculadoraPegadaCarbonoForm()
+        form = FormClass()
     
     # Dicas gerais para mostrar na página
     dicas_gerais = DicaReducaoCarbono.objects.filter(ativa=True)[:6]
@@ -45,6 +61,7 @@ def calculadora_carbono(request):
     context = {
         'form': form,
         'dicas_gerais': dicas_gerais,
+        'user_logado': request.user.is_authenticated,
         'medias': {
             'brasileira_anual': 2300,
             'mundial_anual': 4800,

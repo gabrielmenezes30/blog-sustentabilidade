@@ -1,0 +1,814 @@
+{% extends 'blog/base.html' %}
+{% load static %}
+
+{% block title %}Meu Perfil - {{ user.get_full_name|default:user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .profile-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="white" opacity="0.1"/></svg>') repeat;
+        animation: float 20s infinite linear;
+    }
+    
+    @keyframes float {
+        0% { transform: translateX(0) translateY(0); }
+        100% { transform: translateX(-50px) translateY(-50px); }
+    }
+    
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        position: relative;
+        z-index: 2;
+    }
+    
+    .level-badge {
+        background: rgba(255, 255, 255, 0.9);
+        color: #4CAF50;
+        border-radius: 20px;
+        padding: 0.5rem 1rem;
+        font-weight: bold;
+        display: inline-block;
+        margin-bottom: 1rem;
+    }
+    
+    .experience-bar {
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 10px;
+        height: 20px;
+        overflow: hidden;
+        margin-top: 0.5rem;
+    }
+    
+    .experience-fill {
+        background: rgba(255, 255, 255, 0.8);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.5s ease;
+        position: relative;
+    }
+    
+    .experience-fill::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%);
+        animation: shimmer 2s infinite;
+    }
+    
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+        border-left: 4px solid #4CAF50;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #4CAF50;
+    }
+    
+    .badge-item {
+        background: white;
+        border-radius: 15px;
+        padding: 1rem;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .badge-item:hover {
+        transform: scale(1.05);
+    }
+    
+    .badge-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 0.5rem;
+        font-size: 1.5rem;
+        color: white;
+    }
+    
+    .badge-bronze { background: linear-gradient(135deg, #CD7F32, #B87333); }
+    .badge-prata { background: linear-gradient(135deg, #C0C0C0, #A8A8A8); }
+    .badge-ouro { background: linear-gradient(135deg, #FFD700, #FFA500); }
+    .badge-platina { background: linear-gradient(135deg, #E5E4E2, #BCC6CC); }
+    .badge-diamante { background: linear-gradient(135deg, #B9F2FF, #00BFFF); }
+    
+    .badge-new {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        background: #f44336;
+        color: white;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        font-size: 0.7rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.2); }
+        100% { transform: scale(1); }
+    }
+    
+    .progress-ring {
+        transform: rotate(-90deg);
+    }
+    
+    .progress-ring-circle {
+        transition: stroke-dashoffset 0.5s ease;
+        fill: transparent;
+        stroke: #4CAF50;
+        stroke-width: 4;
+    }
+    
+    .nav-pills .nav-link {
+        border-radius: 20px;
+        margin-right: 0.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .nav-pills .nav-link.active {
+        background: #4CAF50;
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 300px;
+        background: white;
+        border-radius: 15px;
+        padding: 1rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .accessibility-options {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .theme-preview {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        border: 2px solid transparent;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .theme-preview.active {
+        border-color: #4CAF50;
+        transform: scale(1.1);
+    }
+    
+    .theme-light { background: linear-gradient(135deg, #ffffff, #f8f9fa); }
+    .theme-dark { background: linear-gradient(135deg, #212529, #495057); }
+    .theme-contrast { background: linear-gradient(135deg, #000000, #ffffff); }
+    
+    .goal-progress {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .goal-bar {
+        background: #e9ecef;
+        border-radius: 10px;
+        height: 20px;
+        overflow: hidden;
+    }
+    
+    .goal-fill {
+        background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.5s ease;
+    }
+    
+    .ranking-position {
+        background: linear-gradient(135deg, #FFD700, #FFA500);
+        color: white;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 1.1rem;
+    }
+    
+    .tips-card {
+        background: linear-gradient(135deg, #E3F2FD, #BBDEFB);
+        border-radius: 15px;
+        padding: 1.5rem;
+        border-left: 4px solid #2196F3;
+    }
+    
+    .btn-eco-primary {
+        background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        border: none;
+        border-radius: 10px;
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        color: white;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-eco-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(76, 175, 80, 0.3);
+        color: white;
+    }
+    
+    .form-floating .form-control {
+        border-radius: 10px;
+        border: 2px solid #e0e0e0;
+        transition: all 0.3s ease;
+    }
+    
+    .form-floating .form-control:focus {
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 0.2rem rgba(76, 175, 80, 0.25);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Header do Perfil -->
+    <div class="profile-header">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center">
+                <div class="profile-avatar">
+                    {% if user.first_name %}
+                        {{ user.first_name.0|upper }}{{ user.last_name.0|upper }}
+                    {% else %}
+                        {{ user.username.0|upper }}
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h1 class="mb-2">{{ user.get_full_name|default:user.username }}</h1>
+                <p class="mb-2">@{{ user.username }}</p>
+                <div class="level-badge">
+                    <i class="fas fa-trophy me-2"></i>{{ user.get_nivel_display }} (Nível {{ user.nivel }})
+                </div>
+                <div class="d-flex align-items-center">
+                    <span class="me-2">{{ user.experiencia }} / {{ user.experiencia_para_proximo_nivel|add:user.experiencia }} XP</span>
+                    <div class="experience-bar flex-grow-1">
+                        <div class="experience-fill" style="width: {{ user.porcentagem_nivel }}%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 text-center">
+                {% if user.metricas.posicao_ranking %}
+                    <div class="ranking-position">
+                        #{{ user.metricas.posicao_ranking }}
+                    </div>
+                    <small>Posição no Ranking</small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Navegação por Abas -->
+    <ul class="nav nav-pills justify-content-center mb-4" id="profileTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="overview-tab" data-bs-toggle="pill" 
+                    data-bs-target="#overview" type="button" role="tab">
+                <i class="fas fa-chart-pie me-2"></i>Visão Geral
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="badges-tab" data-bs-toggle="pill" 
+                    data-bs-target="#badges" type="button" role="tab">
+                <i class="fas fa-medal me-2"></i>Emblemas
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="progress-tab" data-bs-toggle="pill" 
+                    data-bs-target="#progress" type="button" role="tab">
+                <i class="fas fa-chart-line me-2"></i>Progresso
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="settings-tab" data-bs-toggle="pill" 
+                    data-bs-target="#settings" type="button" role="tab">
+                <i class="fas fa-cog me-2"></i>Configurações
+            </button>
+        </li>
+    </ul>
+    
+    <!-- Conteúdo das Abas -->
+    <div class="tab-content" id="profileTabsContent">
+        
+        <!-- Aba Visão Geral -->
+        <div class="tab-pane fade show active" id="overview" role="tabpanel">
+            <div class="row">
+                <!-- Estatísticas -->
+                <div class="col-md-3 mb-4">
+                    <div class="stat-card text-center">
+                        <div class="stat-number">{{ user.metricas.total_calculos }}</div>
+                        <div class="text-muted">Cálculos Realizados</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="stat-card text-center">
+                        <div class="stat-number">{{ user.metricas.reducao_total_alcancada|floatformat:1 }}</div>
+                        <div class="text-muted">Toneladas CO₂ Reduzidas</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="stat-card text-center">
+                        <div class="stat-number">{{ user.pontos_sustentabilidade }}</div>
+                        <div class="text-muted">Pontos de Sustentabilidade</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-4">
+                    <div class="stat-card text-center">
+                        <div class="stat-number">{{ user.emblemas.count }}</div>
+                        <div class="text-muted">Emblemas Conquistados</div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if user.meta_reducao_anual %}
+            <!-- Progresso da Meta -->
+            <div class="goal-progress">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="mb-0"><i class="fas fa-target me-2 text-success"></i>Meta Anual de Redução</h5>
+                    <span class="text-success fw-bold">{{ user.metricas.calcular_progresso_meta|default:0 }}%</span>
+                </div>
+                <div class="goal-bar">
+                    <div class="goal-fill" style="width: {{ user.metricas.calcular_progresso_meta|default:0 }}%"></div>
+                </div>
+                <div class="d-flex justify-content-between mt-2">
+                    <small class="text-muted">{{ user.metricas.reducao_total_alcancada|floatformat:1 }} / {{ user.meta_reducao_anual }} toneladas</small>
+                    {% if user.metricas.calcular_progresso_meta >= 100 %}
+                        <small class="text-success"><i class="fas fa-check-circle"></i> Meta Atingida!</small>
+                    {% else %}
+                        <small class="text-muted">Faltam {{ user.meta_reducao_anual|floatformat:1|add:user.metricas.reducao_total_alcancada|add:"-"|floatformat:1 }} toneladas</small>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Gráfico de Progresso -->
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="chart-container">
+                        <h5 class="mb-3"><i class="fas fa-chart-area me-2"></i>Evolução da Pegada de Carbono</h5>
+                        <canvas id="progressChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <!-- Dicas Personalizadas -->
+                    <div class="tips-card">
+                        <h6 class="mb-3"><i class="fas fa-lightbulb me-2"></i>Dicas para Você</h6>
+                        {% for dica in dicas_gamificacao %}
+                            <div class="mb-2">
+                                <i class="fas fa-leaf me-2 text-success"></i>{{ dica }}
+                            </div>
+                        {% empty %}
+                            <div class="text-muted">
+                                <i class="fas fa-star me-2"></i>Parabéns! Você está indo muito bem!
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Aba Emblemas -->
+        <div class="tab-pane fade" id="badges" role="tabpanel">
+            <div class="row">
+                <div class="col-md-8">
+                    <h4 class="mb-4"><i class="fas fa-medal me-2"></i>Meus Emblemas ({{ user.emblemas.count }})</h4>
+                    <div class="row">
+                        {% for usuario_emblema in user.emblemas.all %}
+                            <div class="col-md-4 col-sm-6 mb-3">
+                                <div class="badge-item">
+                                    {% if usuario_emblema.novo %}
+                                        <div class="badge-new">!</div>
+                                    {% endif %}
+                                    <div class="badge-icon badge-{{ usuario_emblema.emblema.raridade }}" 
+                                         style="background-color: {{ usuario_emblema.emblema.cor }}">
+                                        <i class="{{ usuario_emblema.emblema.icone }}"></i>
+                                    </div>
+                                    <h6 class="mb-1">{{ usuario_emblema.emblema.nome }}</h6>
+                                    <small class="text-muted">{{ usuario_emblema.emblema.descricao }}</small>
+                                    <div class="mt-2">
+                                        <span class="badge bg-secondary">{{ usuario_emblema.emblema.get_raridade_display }}</span>
+                                        <small class="text-success d-block mt-1">
+                                            +{{ usuario_emblema.emblema.pontos_experiencia }} XP
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="col-12 text-center">
+                                <i class="fas fa-medal text-muted" style="font-size: 4rem;"></i>
+                                <h5 class="text-muted mt-3">Nenhum emblema ainda</h5>
+                                <p class="text-muted">Faça seu primeiro cálculo para começar a conquistar emblemas!</p>
+                                <a href="{% url 'apps:calculadora_carbono' %}" class="btn btn-eco-primary">
+                                    <i class="fas fa-calculator me-2"></i>Calcular Pegada de Carbono
+                                </a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <!-- Próximos Emblemas -->
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="fas fa-target me-2"></i>Próximos Objetivos</h6>
+                        </div>
+                        <div class="card-body">
+                            {% for emblema in proximos_emblemas %}
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="badge-icon badge-{{ emblema.raridade }} me-3" 
+                                         style="width: 40px; height: 40px; font-size: 1rem; background-color: {{ emblema.cor }}">
+                                        <i class="{{ emblema.icone }}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ emblema.nome }}</div>
+                                        <small class="text-muted">{{ emblema.descricao }}</small>
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <div class="text-center text-muted">
+                                    <i class="fas fa-trophy"></i>
+                                    <p class="small mt-2">Você está muito bem! Continue assim!</p>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Aba Progresso -->
+        <div class="tab-pane fade" id="progress" role="tabpanel">
+            <div class="row">
+                <div class="col-md-12">
+                    <h4 class="mb-4"><i class="fas fa-chart-line me-2"></i>Histórico de Progresso</h4>
+                    
+                    <!-- Métricas Detalhadas -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="stat-card">
+                                <h6><i class="fas fa-calendar-check me-2"></i>Última Atividade</h6>
+                                <p class="text-muted mb-1">
+                                    {% if user.metricas.ultima_calculadora %}
+                                        {{ user.metricas.ultima_calculadora|date:"d/m/Y H:i" }}
+                                    {% else %}
+                                        Nunca
+                                    {% endif %}
+                                </p>
+                                <p class="text-muted mb-0">
+                                    Sequência de melhorias: {{ user.metricas.sequencia_melhorias }} meses
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="stat-card">
+                                <h6><i class="fas fa-chart-area me-2"></i>Melhor Resultado</h6>
+                                <p class="text-muted mb-1">
+                                    {% if user.metricas.melhor_pegada %}
+                                        {{ user.metricas.melhor_pegada|floatformat:2 }} ton CO₂/ano
+                                    {% else %}
+                                        Ainda não calculado
+                                    {% endif %}
+                                </p>
+                                <p class="text-muted mb-0">
+                                    Redução máxima: {{ user.metricas.reducao_total_alcancada|floatformat:1 }} ton/ano
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Gráfico Detalhado -->
+                    <div class="chart-container">
+                        <canvas id="detailedChart" width="400" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Aba Configurações -->
+        <div class="tab-pane fade" id="settings" role="tabpanel">
+            <div class="row">
+                <div class="col-md-8">
+                    <h4 class="mb-4"><i class="fas fa-user-edit me-2"></i>Editar Perfil</h4>
+                    
+                    <form method="post" id="profileForm">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    {{ perfil_form.first_name }}
+                                    <label for="{{ perfil_form.first_name.id_for_label }}">{{ perfil_form.first_name.label }}</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    {{ perfil_form.last_name }}
+                                    <label for="{{ perfil_form.last_name.id_for_label }}">{{ perfil_form.last_name.label }}</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-floating mb-3">
+                            {{ perfil_form.email }}
+                            <label for="{{ perfil_form.email.id_for_label }}">{{ perfil_form.email.label }}</label>
+                        </div>
+                        
+                        <div class="form-floating mb-3">
+                            {{ perfil_form.meta_reducao_anual }}
+                            <label for="{{ perfil_form.meta_reducao_anual.id_for_label }}">{{ perfil_form.meta_reducao_anual.label }}</label>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check mb-3">
+                                    {{ perfil_form.publico }}
+                                    <label class="form-check-label" for="{{ perfil_form.publico.id_for_label }}">
+                                        {{ perfil_form.publico.label }}
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check mb-3">
+                                    {{ perfil_form.notificacoes_email }}
+                                    <label class="form-check-label" for="{{ perfil_form.notificacoes_email.id_for_label }}">
+                                        {{ perfil_form.notificacoes_email.label }}
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-eco-primary">
+                            <i class="fas fa-save me-2"></i>Salvar Alterações
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="col-md-4">
+                    <!-- Configurações de Acessibilidade -->
+                    <div class="accessibility-options">
+                        <h6 class="mb-3"><i class="fas fa-universal-access me-2"></i>Acessibilidade</h6>
+                        
+                        <form method="post" action="{% url 'accounts:salvar_acessibilidade' %}">
+                            {% csrf_token %}
+                            
+                            <div class="mb-3">
+                                <label class="form-label small">Tamanho da Fonte:</label>
+                                {{ acessibilidade_form.tamanho_fonte }}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label small">Tema:</label>
+                                <div class="d-flex gap-2 mt-2">
+                                    <div class="theme-preview theme-light" data-theme="light" title="Tema Claro"></div>
+                                    <div class="theme-preview theme-dark" data-theme="dark" title="Tema Escuro"></div>
+                                    <div class="theme-preview theme-contrast" data-theme="high_contrast" title="Alto Contraste"></div>
+                                </div>
+                                {{ acessibilidade_form.tema }}
+                            </div>
+                            
+                            <div class="form-check mb-3">
+                                {{ acessibilidade_form.reducao_animacoes }}
+                                <label class="form-check-label" for="{{ acessibilidade_form.reducao_animacoes.id_for_label }}">
+                                    {{ acessibilidade_form.reducao_animacoes.label }}
+                                </label>
+                            </div>
+                            
+                            <div class="form-check mb-3">
+                                {{ acessibilidade_form.navegacao_teclado }}
+                                <label class="form-check-label" for="{{ acessibilidade_form.navegacao_teclado.id_for_label }}">
+                                    {{ acessibilidade_form.navegacao_teclado.label }}
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-save me-1"></i>Salvar Preferências
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+    
+    <!-- Ações Rápidas -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5><i class="fas fa-rocket me-2"></i>Ações Rápidas</h5>
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a href="{% url 'apps:calculadora_carbono' %}" class="btn btn-success w-100">
+                                <i class="fas fa-calculator me-2"></i>Nova Pegada de Carbono
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{% url 'accounts:historico_calculos' %}" class="btn btn-primary w-100">
+                                <i class="fas fa-history me-2"></i>Histórico de Cálculos
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{% url 'accounts:ranking' %}" class="btn btn-warning w-100">
+                                <i class="fas fa-trophy me-2"></i>Ver Ranking
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a href="{% url 'blog:home' %}" class="btn btn-info w-100">
+                                <i class="fas fa-leaf me-2"></i>Dicas Sustentáveis
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Dados dos gráficos vindos do backend
+    const progressData = {{ progress_data|safe }};
+    
+    // Gráfico de Progresso Principal
+    const progressCtx = document.getElementById('progressChart').getContext('2d');
+    new Chart(progressCtx, {
+        type: 'line',
+        data: {
+            labels: progressData.labels,
+            datasets: [{
+                label: 'Pegada de Carbono (ton CO₂/ano)',
+                data: progressData.values,
+                borderColor: '#4CAF50',
+                backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Toneladas CO₂/ano'
+                    }
+                }
+            }
+        }
+    });
+    
+    // Gráfico Detalhado (aba Progresso)
+    const detailedCtx = document.getElementById('detailedChart').getContext('2d');
+    new Chart(detailedCtx, {
+        type: 'bar',
+        data: {
+            labels: progressData.categories || ['Transporte', 'Energia', 'Alimentação', 'Consumo'],
+            datasets: [{
+                label: 'Últimas Emissões por Categoria',
+                data: progressData.categoryValues || [0, 0, 0, 0],
+                backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0'],
+                borderRadius: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Toneladas CO₂/ano'
+                    }
+                }
+            }
+        }
+    });
+    
+    // Seletores de tema
+    document.querySelectorAll('.theme-preview').forEach(preview => {
+        preview.addEventListener('click', function() {
+            const theme = this.dataset.theme;
+            const hiddenInput = document.getElementById('{{ acessibilidade_form.tema.id_for_label }}');
+            
+            // Remover classe active de todos
+            document.querySelectorAll('.theme-preview').forEach(p => p.classList.remove('active'));
+            
+            // Adicionar classe active ao selecionado
+            this.classList.add('active');
+            
+            // Atualizar campo hidden
+            hiddenInput.value = theme;
+            
+            // Aplicar tema imediatamente
+            document.body.className = document.body.className.replace(/\w+-theme/g, '');
+            document.body.classList.add(theme + '-theme');
+        });
+    });
+    
+    // Marcar novo emblemas como visualizados
+    setTimeout(() => {
+        const newBadges = document.querySelectorAll('.badge-new');
+        newBadges.forEach(badge => {
+            badge.style.display = 'none';
+        });
+        
+        // Enviar requisição para marcar como visualizado
+        if (newBadges.length > 0) {
+            fetch('{% url "accounts:marcar_emblemas_visualizados" %}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json'
+                }
+            });
+        }
+    }, 3000);
+    
+    // Carregar configurações de acessibilidade salvas
+    const savedTheme = '{{ user.acessibilidade.tema|default:"light" }}';
+    document.querySelector(`.theme-preview[data-theme="${savedTheme}"]`)?.classList.add('active');
+});
+</script>
+{% endblock %}

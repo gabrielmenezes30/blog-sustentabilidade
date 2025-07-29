@@ -1,0 +1,716 @@
+{% extends 'blog/base.html' %}
+{% load static %}
+
+{% block title %}Cadastro - EcoVida{% endblock %}
+
+{% block extra_css %}
+<style>
+    .register-container {
+        background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        padding: 2rem 0;
+    }
+    
+    .register-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        max-width: 600px;
+        width: 100%;
+    }
+    
+    .register-header {
+        text-align: center;
+        padding: 2rem 2rem 1rem;
+        border-bottom: 1px solid rgba(76, 175, 80, 0.2);
+    }
+    
+    .eco-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 2rem;
+        color: white;
+    }
+    
+    .form-floating-custom .form-control {
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 1rem 0.75rem;
+        transition: all 0.3s ease;
+    }
+    
+    .form-floating-custom .form-control:focus {
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 0.2rem rgba(76, 175, 80, 0.25);
+    }
+    
+    .btn-eco-primary {
+        background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        border: none;
+        border-radius: 10px;
+        padding: 12px;
+        font-weight: 600;
+        color: white;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-eco-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(76, 175, 80, 0.3);
+        color: white;
+    }
+    
+    .password-strength {
+        height: 4px;
+        border-radius: 2px;
+        margin-top: 5px;
+        transition: all 0.3s ease;
+    }
+    
+    .strength-weak { background-color: #f44336; }
+    .strength-medium { background-color: #ff9800; }
+    .strength-strong { background-color: #4CAF50; }
+    
+    .password-requirements {
+        font-size: 0.8rem;
+        margin-top: 5px;
+    }
+    
+    .requirement {
+        color: #9e9e9e;
+        transition: color 0.3s ease;
+    }
+    
+    .requirement.met {
+        color: #4CAF50;
+    }
+    
+    .step-indicator {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 2rem;
+    }
+    
+    .step {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #e0e0e0;
+        color: #9e9e9e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 10px;
+        font-weight: bold;
+        transition: all 0.3s ease;
+    }
+    
+    .step.active {
+        background: #4CAF50;
+        color: white;
+    }
+    
+    .step.completed {
+        background: #4CAF50;
+        color: white;
+    }
+    
+    .step::after {
+        content: '';
+        position: absolute;
+        width: 20px;
+        height: 2px;
+        background: #e0e0e0;
+        right: -15px;
+        z-index: -1;
+    }
+    
+    .step:last-child::after {
+        display: none;
+    }
+    
+    .gamification-preview {
+        background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        color: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin: 1rem 0;
+    }
+    
+    .level-badge {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 20px;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+        font-weight: bold;
+    }
+    
+    .accessibility-panel {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+        display: none;
+    }
+    
+    .accessibility-toggle {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        font-size: 1.2rem;
+        cursor: pointer;
+        z-index: 1001;
+        transition: all 0.3s ease;
+    }
+    
+    .accessibility-toggle:hover {
+        background: #45a049;
+        transform: scale(1.1);
+    }
+    
+    /* Tema escuro */
+    .dark-theme .register-card {
+        background: rgba(33, 33, 33, 0.95);
+        color: #ffffff;
+    }
+    
+    .dark-theme .form-floating-custom .form-control {
+        background-color: #424242;
+        border-color: #616161;
+        color: #ffffff;
+    }
+    
+    .dark-theme .form-floating-custom label {
+        color: #bdbdbd;
+    }
+    
+    /* Alto contraste */
+    .high-contrast .register-card {
+        background: #000000;
+        color: #ffffff;
+        border: 3px solid #ffffff;
+    }
+    
+    .high-contrast .form-floating-custom .form-control {
+        background-color: #000000;
+        border: 3px solid #ffffff;
+        color: #ffffff;
+    }
+    
+    .high-contrast .btn-eco-primary {
+        background: #ffffff;
+        color: #000000;
+        border: 3px solid #ffffff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Botão de Acessibilidade -->
+<button type="button" class="accessibility-toggle" onclick="toggleAccessibility()" 
+        aria-label="Configurações de Acessibilidade" title="Acessibilidade">
+    <i class="fas fa-universal-access"></i>
+</button>
+
+<!-- Painel de Acessibilidade -->
+<div id="accessibilityPanel" class="accessibility-panel">
+    <h6><i class="fas fa-universal-access me-2"></i>Acessibilidade</h6>
+    <div class="mb-2">
+        <label class="form-label small">Tamanho da Fonte:</label>
+        <select class="form-select form-select-sm" onchange="changeFontSize(this.value)">
+            <option value="normal">Normal</option>
+            <option value="large">Grande</option>
+            <option value="x-large">Extra Grande</option>
+        </select>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Tema:</label>
+        <select class="form-select form-select-sm" onchange="changeTheme(this.value)">
+            <option value="light">Claro</option>
+            <option value="dark">Escuro</option>
+            <option value="high-contrast">Alto Contraste</option>
+        </select>
+    </div>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="reduceMotion" onchange="toggleMotion(this.checked)">
+        <label class="form-check-label small" for="reduceMotion">
+            Reduzir Animações
+        </label>
+    </div>
+</div>
+
+<div class="register-container">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="register-card">
+                    <div class="register-header">
+                        <div class="eco-icon">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
+                        <h2 class="text-eco-green mb-2">Junte-se ao EcoVida!</h2>
+                        <p class="text-muted mb-0">Comece sua jornada sustentável hoje</p>
+                        
+                        <!-- Prévia da Gamificação -->
+                        <div class="gamification-preview mt-3">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <h6 class="mb-1">🌱 Sua Jornada Sustentável</h6>
+                                    <p class="mb-0 small opacity-75">Ganhe pontos, emblemas e evolua!</p>
+                                </div>
+                                <div class="level-badge">
+                                    <i class="fas fa-trophy me-1"></i>
+                                    Nível 1
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4">
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-info-circle me-2"></i>{{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                        
+                        <form method="post" novalidate id="registerForm">
+                            {% csrf_token %}
+                            
+                            <div class="row">
+                                <!-- Nome e sobrenome -->
+                                <div class="col-md-6">
+                                    <div class="form-floating-custom mb-3">
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-user text-eco-green"></i>
+                                            </span>
+                                            {{ form.first_name }}
+                                            <label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+                                        </div>
+                                        {% if form.first_name.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {% for error in form.first_name.errors %}
+                                                    <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="form-floating-custom mb-3">
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-user text-eco-green"></i>
+                                            </span>
+                                            {{ form.last_name }}
+                                            <label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+                                        </div>
+                                        {% if form.last_name.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {% for error in form.last_name.errors %}
+                                                    <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Username -->
+                            <div class="form-floating-custom mb-3">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-at text-eco-green"></i>
+                                    </span>
+                                    {{ form.username }}
+                                    <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+                                </div>
+                                <div class="small text-muted mt-1">Este será seu nome de usuário único</div>
+                                {% if form.username.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.username.errors %}
+                                            <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Email -->
+                            <div class="form-floating-custom mb-3">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-envelope text-eco-green"></i>
+                                    </span>
+                                    {{ form.email }}
+                                    <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                                </div>
+                                {% if form.email.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.email.errors %}
+                                            <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Senhas -->
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-floating-custom mb-3">
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-lock text-eco-green"></i>
+                                            </span>
+                                            {{ form.password1 }}
+                                            <button type="button" class="input-group-text" onclick="togglePassword('{{ form.password1.id_for_label }}')" 
+                                                    tabindex="-1" aria-label="Mostrar/Ocultar Senha">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <label for="{{ form.password1.id_for_label }}">{{ form.password1.label }}</label>
+                                        </div>
+                                        
+                                        <!-- Indicador de força da senha -->
+                                        <div class="password-strength" id="passwordStrength"></div>
+                                        
+                                        <!-- Requisitos da senha -->
+                                        <div class="password-requirements">
+                                            <div class="requirement" id="lengthReq">
+                                                <i class="fas fa-circle me-1"></i>Pelo menos 8 caracteres
+                                            </div>
+                                            <div class="requirement" id="upperReq">
+                                                <i class="fas fa-circle me-1"></i>Uma letra maiúscula
+                                            </div>
+                                            <div class="requirement" id="lowerReq">
+                                                <i class="fas fa-circle me-1"></i>Uma letra minúscula
+                                            </div>
+                                            <div class="requirement" id="numberReq">
+                                                <i class="fas fa-circle me-1"></i>Um número
+                                            </div>
+                                        </div>
+                                        
+                                        {% if form.password1.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {% for error in form.password1.errors %}
+                                                    <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="form-floating-custom mb-3">
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i class="fas fa-lock text-eco-green"></i>
+                                            </span>
+                                            {{ form.password2 }}
+                                            <button type="button" class="input-group-text" onclick="togglePassword('{{ form.password2.id_for_label }}')" 
+                                                    tabindex="-1" aria-label="Mostrar/Ocultar Senha">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <label for="{{ form.password2.id_for_label }}">{{ form.password2.label }}</label>
+                                        </div>
+                                        <div id="passwordMatch" class="small mt-1"></div>
+                                        {% if form.password2.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {% for error in form.password2.errors %}
+                                                    <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Meta de redução (opcional) -->
+                            <div class="form-floating-custom mb-3">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-target text-eco-green"></i>
+                                    </span>
+                                    {{ form.meta_reducao_anual }}
+                                    <span class="input-group-text">toneladas CO₂/ano</span>
+                                    <label for="{{ form.meta_reducao_anual.id_for_label }}">{{ form.meta_reducao_anual.label }}</label>
+                                </div>
+                                <div class="small text-muted mt-1">Opcional: Defina sua meta de redução anual de CO₂</div>
+                                {% if form.meta_reducao_anual.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.meta_reducao_anual.errors %}
+                                            <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Preferências -->
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check mb-3">
+                                        {{ form.publico }}
+                                        <label class="form-check-label" for="{{ form.publico.id_for_label }}">
+                                            <i class="fas fa-globe me-2"></i>{{ form.publico.label }}
+                                        </label>
+                                        <div class="small text-muted">Aparecer no ranking público</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="form-check mb-3">
+                                        {{ form.notificacoes_email }}
+                                        <label class="form-check-label" for="{{ form.notificacoes_email.id_for_label }}">
+                                            <i class="fas fa-bell me-2"></i>{{ form.notificacoes_email.label }}
+                                        </label>
+                                        <div class="small text-muted">Dicas e novidades por email</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Termos e condições -->
+                            <div class="form-check mb-4">
+                                <input class="form-check-input" type="checkbox" id="termos" required>
+                                <label class="form-check-label" for="termos">
+                                    Concordo com os <a href="#" class="text-eco-green">Termos de Uso</a> e 
+                                    <a href="#" class="text-eco-green">Política de Privacidade</a>
+                                </label>
+                            </div>
+                            
+                            <!-- Botão de cadastro -->
+                            <button type="submit" class="btn btn-eco-primary w-100 mb-3" id="submitBtn" disabled>
+                                <i class="fas fa-user-plus me-2"></i>Criar Minha Conta
+                            </button>
+                            
+                            <!-- Link para login -->
+                            <div class="text-center">
+                                <p class="mb-0">
+                                    Já tem uma conta? 
+                                    <a href="{% url 'accounts:login' %}" class="text-eco-green fw-bold text-decoration-none">
+                                        Faça login aqui
+                                    </a>
+                                </p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Acessibilidade (código similar ao login)
+function toggleAccessibility() {
+    const panel = document.getElementById('accessibilityPanel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+function changeFontSize(size) {
+    document.body.classList.remove('font-large', 'font-x-large');
+    if (size !== 'normal') {
+        document.body.classList.add('font-' + size);
+    }
+    localStorage.setItem('fontSize', size);
+}
+
+function changeTheme(theme) {
+    document.body.classList.remove('light-theme', 'dark-theme', 'high-contrast');
+    document.body.classList.add(theme + '-theme');
+    localStorage.setItem('theme', theme);
+}
+
+function toggleMotion(reduce) {
+    if (reduce) {
+        document.body.style.setProperty('--animation-duration', '0.01ms');
+    } else {
+        document.body.style.removeProperty('--animation-duration');
+    }
+    localStorage.setItem('reduceMotion', reduce);
+}
+
+// Mostrar/ocultar senha
+function togglePassword(fieldId) {
+    const passwordField = document.getElementById(fieldId);
+    const icon = event.target.closest('button').querySelector('i');
+    
+    if (passwordField.type === 'password') {
+        passwordField.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+    } else {
+        passwordField.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+    }
+}
+
+// Verificação de força da senha
+function checkPasswordStrength(password) {
+    let strength = 0;
+    const requirements = {
+        length: password.length >= 8,
+        upper: /[A-Z]/.test(password),
+        lower: /[a-z]/.test(password),
+        number: /\d/.test(password)
+    };
+    
+    // Atualizar indicadores visuais
+    document.getElementById('lengthReq').classList.toggle('met', requirements.length);
+    document.getElementById('upperReq').classList.toggle('met', requirements.upper);
+    document.getElementById('lowerReq').classList.toggle('met', requirements.lower);
+    document.getElementById('numberReq').classList.toggle('met', requirements.number);
+    
+    // Calcular força
+    Object.values(requirements).forEach(met => {
+        if (met) strength += 25;
+    });
+    
+    // Atualizar barra de força
+    const strengthBar = document.getElementById('passwordStrength');
+    strengthBar.style.width = strength + '%';
+    
+    if (strength < 50) {
+        strengthBar.className = 'password-strength strength-weak';
+    } else if (strength < 100) {
+        strengthBar.className = 'password-strength strength-medium';
+    } else {
+        strengthBar.className = 'password-strength strength-strong';
+    }
+    
+    return strength === 100;
+}
+
+// Verificar se as senhas coincidem
+function checkPasswordMatch() {
+    const password1 = document.getElementById('{{ form.password1.id_for_label }}').value;
+    const password2 = document.getElementById('{{ form.password2.id_for_label }}').value;
+    const matchDiv = document.getElementById('passwordMatch');
+    
+    if (password2.length > 0) {
+        if (password1 === password2) {
+            matchDiv.innerHTML = '<i class="fas fa-check text-success me-1"></i>Senhas coincidem';
+            matchDiv.className = 'small mt-1 text-success';
+            return true;
+        } else {
+            matchDiv.innerHTML = '<i class="fas fa-times text-danger me-1"></i>Senhas não coincidem';
+            matchDiv.className = 'small mt-1 text-danger';
+            return false;
+        }
+    } else {
+        matchDiv.innerHTML = '';
+        return false;
+    }
+}
+
+// Verificar se todos os campos estão válidos
+function checkFormValidity() {
+    const password1 = document.getElementById('{{ form.password1.id_for_label }}').value;
+    const password2 = document.getElementById('{{ form.password2.id_for_label }}').value;
+    const termos = document.getElementById('termos').checked;
+    const email = document.getElementById('{{ form.email.id_for_label }}').value;
+    const username = document.getElementById('{{ form.username.id_for_label }}').value;
+    
+    const passwordStrong = checkPasswordStrength(password1);
+    const passwordsMatch = checkPasswordMatch();
+    
+    const isValid = passwordStrong && passwordsMatch && termos && email && username;
+    
+    document.getElementById('submitBtn').disabled = !isValid;
+    
+    return isValid;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Carregar preferências de acessibilidade
+    const savedFontSize = localStorage.getItem('fontSize');
+    if (savedFontSize && savedFontSize !== 'normal') {
+        document.body.classList.add('font-' + savedFontSize);
+        document.querySelector('select[onchange="changeFontSize(this.value)"]').value = savedFontSize;
+    }
+    
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+        document.body.classList.add(savedTheme + '-theme');
+        document.querySelector('select[onchange="changeTheme(this.value)"]').value = savedTheme;
+    }
+    
+    const reduceMotion = localStorage.getItem('reduceMotion') === 'true';
+    if (reduceMotion) {
+        document.body.style.setProperty('--animation-duration', '0.01ms');
+        document.getElementById('reduceMotion').checked = true;
+    }
+    
+    // Event listeners para validação
+    const password1Field = document.getElementById('{{ form.password1.id_for_label }}');
+    const password2Field = document.getElementById('{{ form.password2.id_for_label }}');
+    const termosCheckbox = document.getElementById('termos');
+    
+    [password1Field, password2Field, termosCheckbox].forEach(element => {
+        if (element) {
+            element.addEventListener('input', checkFormValidity);
+            element.addEventListener('change', checkFormValidity);
+        }
+    });
+    
+    // Outros campos obrigatórios
+    ['{{ form.email.id_for_label }}', '{{ form.username.id_for_label }}'].forEach(fieldId => {
+        const field = document.getElementById(fieldId);
+        if (field) {
+            field.addEventListener('input', checkFormValidity);
+        }
+    });
+    
+    // Suporte a navegação por teclado
+    document.addEventListener('keydown', function(event) {
+        if (event.altKey && event.key === 'a') {
+            event.preventDefault();
+            toggleAccessibility();
+        }
+        
+        if (event.key === 'Escape') {
+            document.getElementById('accessibilityPanel').style.display = 'none';
+        }
+    });
+    
+    // Auto-foco no primeiro campo
+    const firstField = document.getElementById('{{ form.first_name.id_for_label }}');
+    if (firstField) {
+        firstField.focus();
+    }
+});
+
+// CSS para tamanhos de fonte
+const style = document.createElement('style');
+style.textContent = `
+    .font-large { font-size: 1.2rem; }
+    .font-x-large { font-size: 1.4rem; }
+    .font-large .register-card { font-size: 1.1rem; }
+    .font-x-large .register-card { font-size: 1.3rem; }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}
