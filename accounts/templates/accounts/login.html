@@ -1,0 +1,431 @@
+{% extends 'blog/base.html' %}
+{% load static %}
+
+{% block title %}Login - EcoVida{% endblock %}
+
+{% block extra_css %}
+<style>
+    .login-container {
+        background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+    }
+    
+    .login-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        max-width: 450px;
+        width: 100%;
+    }
+    
+    .login-header {
+        text-align: center;
+        padding: 2rem 2rem 1rem;
+        border-bottom: 1px solid rgba(76, 175, 80, 0.2);
+    }
+    
+    .eco-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 2rem;
+        color: white;
+    }
+    
+    .form-floating-custom .form-control {
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        padding: 1rem 0.75rem;
+        transition: all 0.3s ease;
+    }
+    
+    .form-floating-custom .form-control:focus {
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 0.2rem rgba(76, 175, 80, 0.25);
+    }
+    
+    .btn-eco-primary {
+        background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        border: none;
+        border-radius: 10px;
+        padding: 12px;
+        font-weight: 600;
+        color: white;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-eco-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(76, 175, 80, 0.3);
+        color: white;
+    }
+    
+    .accessibility-panel {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+        display: none;
+    }
+    
+    .accessibility-toggle {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        font-size: 1.2rem;
+        cursor: pointer;
+        z-index: 1001;
+        transition: all 0.3s ease;
+    }
+    
+    .accessibility-toggle:hover {
+        background: #45a049;
+        transform: scale(1.1);
+    }
+    
+    .social-login {
+        border-top: 1px solid rgba(76, 175, 80, 0.2);
+        padding-top: 1.5rem;
+        margin-top: 1.5rem;
+    }
+    
+    .alert-custom {
+        border-radius: 10px;
+        border: none;
+        padding: 1rem;
+    }
+    
+    .text-eco-green {
+        color: #4CAF50;
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+    
+    /* Tema escuro */
+    .dark-theme .login-card {
+        background: rgba(33, 33, 33, 0.95);
+        color: #ffffff;
+    }
+    
+    .dark-theme .form-floating-custom .form-control {
+        background-color: #424242;
+        border-color: #616161;
+        color: #ffffff;
+    }
+    
+    .dark-theme .form-floating-custom label {
+        color: #bdbdbd;
+    }
+    
+    /* Alto contraste */
+    .high-contrast .login-card {
+        background: #000000;
+        color: #ffffff;
+        border: 3px solid #ffffff;
+    }
+    
+    .high-contrast .form-floating-custom .form-control {
+        background-color: #000000;
+        border: 3px solid #ffffff;
+        color: #ffffff;
+    }
+    
+    .high-contrast .btn-eco-primary {
+        background: #ffffff;
+        color: #000000;
+        border: 3px solid #ffffff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Botão de Acessibilidade -->
+<button type="button" class="accessibility-toggle" onclick="toggleAccessibility()" 
+        aria-label="Configurações de Acessibilidade" title="Acessibilidade">
+    <i class="fas fa-universal-access"></i>
+</button>
+
+<!-- Painel de Acessibilidade -->
+<div id="accessibilityPanel" class="accessibility-panel">
+    <h6><i class="fas fa-universal-access me-2"></i>Acessibilidade</h6>
+    <div class="mb-2">
+        <label class="form-label small">Tamanho da Fonte:</label>
+        <select class="form-select form-select-sm" onchange="changeFontSize(this.value)">
+            <option value="normal">Normal</option>
+            <option value="large">Grande</option>
+            <option value="x-large">Extra Grande</option>
+        </select>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Tema:</label>
+        <select class="form-select form-select-sm" onchange="changeTheme(this.value)">
+            <option value="light">Claro</option>
+            <option value="dark">Escuro</option>
+            <option value="high-contrast">Alto Contraste</option>
+        </select>
+    </div>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="reduceMotion" onchange="toggleMotion(this.checked)">
+        <label class="form-check-label small" for="reduceMotion">
+            Reduzir Animações
+        </label>
+    </div>
+</div>
+
+<div class="login-container">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="login-card">
+                    <div class="login-header">
+                        <div class="eco-icon">
+                            <i class="fas fa-leaf"></i>
+                        </div>
+                        <h2 class="text-eco-green mb-0">Bem-vindo de Volta!</h2>
+                        <p class="text-muted mb-0">Entre na sua jornada sustentável</p>
+                    </div>
+                    
+                    <div class="p-4">
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-custom alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-info-circle me-2"></i>{{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                        
+                        <form method="post" novalidate>
+                            {% csrf_token %}
+                            
+                            <!-- Campo de usuário/email -->
+                            <div class="form-floating-custom mb-3">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-user text-eco-green"></i>
+                                    </span>
+                                    {{ form.username }}
+                                    <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+                                </div>
+                                {% if form.username.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.username.errors %}
+                                            <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Campo de senha -->
+                            <div class="form-floating-custom mb-3">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-lock text-eco-green"></i>
+                                    </span>
+                                    {{ form.password }}
+                                    <button type="button" class="input-group-text" onclick="togglePassword()" 
+                                            tabindex="-1" aria-label="Mostrar/Ocultar Senha">
+                                        <i id="passwordIcon" class="fas fa-eye"></i>
+                                    </button>
+                                    <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                                </div>
+                                {% if form.password.errors %}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.password.errors %}
+                                            <div><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Lembrar-me e esqueci senha -->
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <div class="form-check">
+                                    {{ form.remember_me }}
+                                    <label class="form-check-label" for="{{ form.remember_me.id_for_label }}">
+                                        {{ form.remember_me.label }}
+                                    </label>
+                                </div>
+                                <a href="{% url 'accounts:password_reset' %}" class="text-eco-green text-decoration-none">
+                                    Esqueci minha senha
+                                </a>
+                            </div>
+                            
+                            <!-- Botão de login -->
+                            <button type="submit" class="btn btn-eco-primary w-100 mb-3">
+                                <i class="fas fa-sign-in-alt me-2"></i>Entrar
+                            </button>
+                            
+                            <!-- Link para cadastro -->
+                            <div class="text-center">
+                                <p class="mb-0">
+                                    Ainda não tem conta? 
+                                    <a href="{% url 'accounts:cadastro' %}" class="text-eco-green fw-bold text-decoration-none">
+                                        Cadastre-se aqui
+                                    </a>
+                                </p>
+                            </div>
+                            
+                            <!-- Login social (futuro) -->
+                            <div class="social-login d-none">
+                                <div class="text-center mb-3">
+                                    <span class="text-muted">ou entre com</span>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <button type="button" class="btn btn-outline-danger w-100">
+                                            <i class="fab fa-google me-2"></i>Google
+                                        </button>
+                                    </div>
+                                    <div class="col-6">
+                                        <button type="button" class="btn btn-outline-primary w-100">
+                                            <i class="fab fa-facebook me-2"></i>Facebook
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Acessibilidade
+function toggleAccessibility() {
+    const panel = document.getElementById('accessibilityPanel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+function changeFontSize(size) {
+    document.body.classList.remove('font-large', 'font-x-large');
+    if (size !== 'normal') {
+        document.body.classList.add('font-' + size);
+    }
+    localStorage.setItem('fontSize', size);
+}
+
+function changeTheme(theme) {
+    document.body.classList.remove('light-theme', 'dark-theme', 'high-contrast');
+    document.body.classList.add(theme + '-theme');
+    localStorage.setItem('theme', theme);
+}
+
+function toggleMotion(reduce) {
+    if (reduce) {
+        document.body.style.setProperty('--animation-duration', '0.01ms');
+    } else {
+        document.body.style.removeProperty('--animation-duration');
+    }
+    localStorage.setItem('reduceMotion', reduce);
+}
+
+// Mostrar/ocultar senha
+function togglePassword() {
+    const passwordField = document.getElementById('{{ form.password.id_for_label }}');
+    const passwordIcon = document.getElementById('passwordIcon');
+    
+    if (passwordField.type === 'password') {
+        passwordField.type = 'text';
+        passwordIcon.classList.remove('fa-eye');
+        passwordIcon.classList.add('fa-eye-slash');
+    } else {
+        passwordField.type = 'password';
+        passwordIcon.classList.remove('fa-eye-slash');
+        passwordIcon.classList.add('fa-eye');
+    }
+}
+
+// Carregar preferências salvas
+document.addEventListener('DOMContentLoaded', function() {
+    // Carregar tamanho da fonte
+    const savedFontSize = localStorage.getItem('fontSize');
+    if (savedFontSize && savedFontSize !== 'normal') {
+        document.body.classList.add('font-' + savedFontSize);
+        document.querySelector('select[onchange="changeFontSize(this.value)"]').value = savedFontSize;
+    }
+    
+    // Carregar tema
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+        document.body.classList.add(savedTheme + '-theme');
+        document.querySelector('select[onchange="changeTheme(this.value)"]').value = savedTheme;
+    }
+    
+    // Carregar configuração de movimento
+    const reduceMotion = localStorage.getItem('reduceMotion') === 'true';
+    if (reduceMotion) {
+        document.body.style.setProperty('--animation-duration', '0.01ms');
+        document.getElementById('reduceMotion').checked = true;
+    }
+    
+    // Fechar painel de acessibilidade ao clicar fora
+    document.addEventListener('click', function(event) {
+        const panel = document.getElementById('accessibilityPanel');
+        const toggle = document.querySelector('.accessibility-toggle');
+        
+        if (!panel.contains(event.target) && !toggle.contains(event.target)) {
+            panel.style.display = 'none';
+        }
+    });
+    
+    // Suporte a navegação por teclado
+    document.addEventListener('keydown', function(event) {
+        // Alt + A para abrir painel de acessibilidade
+        if (event.altKey && event.key === 'a') {
+            event.preventDefault();
+            toggleAccessibility();
+        }
+        
+        // Escape para fechar painel
+        if (event.key === 'Escape') {
+            document.getElementById('accessibilityPanel').style.display = 'none';
+        }
+    });
+    
+    // Auto-foco no primeiro campo
+    const firstField = document.querySelector('input[type="text"], input[type="email"]');
+    if (firstField) {
+        firstField.focus();
+    }
+});
+
+// CSS para tamanhos de fonte
+const style = document.createElement('style');
+style.textContent = `
+    .font-large { font-size: 1.2rem; }
+    .font-x-large { font-size: 1.4rem; }
+    .font-large .login-card { font-size: 1.1rem; }
+    .font-x-large .login-card { font-size: 1.3rem; }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

@@ -1,0 +1,307 @@
+{% extends 'blog/dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Posts - Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-newspaper me-2 text-success"></i>
+        Gerenciar Posts
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'dashboard_criar_post' %}" class="btn btn-dashboard">
+                <i class="fas fa-plus me-2"></i>
+                Novo Post
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Search and Filters -->
+<div class="dashboard-card card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label for="search" class="form-label">Buscar</label>
+                <input type="text" class="form-control" id="search" name="search" 
+                       value="{{ request.GET.search }}" placeholder="Título ou conteúdo">
+            </div>
+            <div class="col-md-3">
+                <label for="categoria" class="form-label">Categoria</label>
+                <select class="form-select" id="categoria" name="categoria">
+                    <option value="">Todas as categorias</option>
+                    {% for categoria in categorias %}
+                    <option value="{{ categoria.id }}" 
+                            {% if request.GET.categoria == categoria.id|stringformat:"s" %}selected{% endif %}>
+                        {{ categoria.nome }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Todos os status</option>
+                    <option value="rascunho" {% if request.GET.status == 'rascunho' %}selected{% endif %}>Rascunho</option>
+                    <option value="publicado" {% if request.GET.status == 'publicado' %}selected{% endif %}>Publicado</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-dashboard">
+                        <i class="fas fa-search me-2"></i>
+                        Buscar
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Posts Table -->
+<div class="dashboard-card card">
+    <div class="card-header bg-transparent border-0">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+                Posts ({{ posts.paginator.count }} encontrados)
+            </h5>
+            <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" onclick="selectAll()">
+                    Selecionar Todos
+                </button>
+                <button type="button" class="btn btn-outline-danger" onclick="deleteSelected()" disabled id="deleteBtn">
+                    <i class="fas fa-trash me-1"></i>
+                    Excluir Selecionados
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card-body p-0">
+        {% if posts %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th width="5%">
+                            <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()">
+                        </th>
+                        <th width="50%">Título</th>
+                        <th width="15%">Categoria</th>
+                        <th width="10%">Status</th>
+                        <th width="10%">Data</th>
+                        <th width="10%">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for post in posts %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" class="post-checkbox" value="{{ post.id }}" onchange="updateDeleteButton()">
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if post.imagem_destaque %}
+                                <img src="{{ post.imagem_destaque.url }}" alt="{{ post.titulo }}" 
+                                     class="rounded me-3" style="width: 50px; height: 50px; object-fit: cover;">
+                                {% else %}
+                                <div class="bg-light rounded me-3 d-flex align-items-center justify-content-center" 
+                                     style="width: 50px; height: 50px;">
+                                    <i class="fas fa-image text-muted"></i>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-1">
+                                        <a href="{% url 'post_detail' post.categoria.slug post.slug %}" 
+                                           target="_blank" class="text-decoration-none">
+                                            {{ post.titulo }}
+                                        </a>
+                                        {% if post.destaque %}
+                                        <span class="badge bg-warning ms-2">
+                                            <i class="fas fa-star"></i>
+                                        </span>
+                                        {% endif %}
+                                    </h6>
+                                    <small class="text-muted">{{ post.resumo|truncatewords:15 }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge" style="background-color: {{ post.categoria.cor|default:'#6c757d' }}">
+                                {{ post.categoria.nome }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if post.status == 'publicado' %}
+                            <span class="badge bg-success">Publicado</span>
+                            {% else %}
+                            <span class="badge bg-warning">Rascunho</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>{{ post.data_publicacao|date:"d/m/Y" }}</small>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'dashboard_editar_post' post.id %}" 
+                                   class="btn btn-outline-primary" title="Editar">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-danger" 
+                                        onclick="deletePost({{ post.id }})" title="Excluir">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% if post.status == 'publicado' %}
+                                <a href="{% url 'post_detail' post.categoria.slug post.slug %}" 
+                                   target="_blank" class="btn btn-outline-success" title="Ver Post">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if posts.has_other_pages %}
+        <div class="d-flex justify-content-center mt-4 mb-3">
+            <nav aria-label="Navegação de posts">
+                <ul class="pagination">
+                    {% if posts.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.categoria %}categoria={{ request.GET.categoria }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}page=1">Primeira</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.categoria %}categoria={{ request.GET.categoria }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}page={{ posts.previous_page_number }}">Anterior</a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">{{ posts.number }} de {{ posts.paginator.num_pages }}</span>
+                    </li>
+                    
+                    {% if posts.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.categoria %}categoria={{ request.GET.categoria }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}page={{ posts.next_page_number }}">Próxima</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.categoria %}categoria={{ request.GET.categoria }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}page={{ posts.paginator.num_pages }}">Última</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-newspaper fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">Nenhum post encontrado</h5>
+            <p class="text-muted">Crie seu primeiro post para começar!</p>
+            <a href="{% url 'dashboard_criar_post' %}" class="btn btn-dashboard">
+                <i class="fas fa-plus me-2"></i>
+                Criar Primeiro Post
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectAll() {
+    const checkboxes = document.querySelectorAll('.post-checkbox');
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = !selectAllCheckbox.checked;
+    });
+    
+    selectAllCheckbox.checked = !selectAllCheckbox.checked;
+    updateDeleteButton();
+}
+
+function toggleSelectAll() {
+    const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    const checkboxes = document.querySelectorAll('.post-checkbox');
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+    });
+    
+    updateDeleteButton();
+}
+
+function updateDeleteButton() {
+    const checkedBoxes = document.querySelectorAll('.post-checkbox:checked');
+    const deleteBtn = document.getElementById('deleteBtn');
+    
+    if (checkedBoxes.length > 0) {
+        deleteBtn.disabled = false;
+        deleteBtn.textContent = `Excluir ${checkedBoxes.length} selecionado(s)`;
+    } else {
+        deleteBtn.disabled = true;
+        deleteBtn.innerHTML = '<i class="fas fa-trash me-1"></i> Excluir Selecionados';
+    }
+}
+
+function deleteSelected() {
+    const checkedBoxes = document.querySelectorAll('.post-checkbox:checked');
+    if (checkedBoxes.length === 0) return;
+    
+    if (confirm(`Tem certeza que deseja excluir ${checkedBoxes.length} post(s)?`)) {
+        const ids = Array.from(checkedBoxes).map(cb => cb.value);
+        
+        fetch('{% url "dashboard_excluir_posts" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ post_ids: ids })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Erro ao excluir posts');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Erro ao excluir posts');
+        });
+    }
+}
+
+function deletePost(postId) {
+    if (confirm('Tem certeza que deseja excluir este post?')) {
+        fetch(`{% url "dashboard_excluir_post" 0 %}`.replace('0', postId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Erro ao excluir post');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Erro ao excluir post');
+        });
+    }
+}
+</script>
+{% endblock %}

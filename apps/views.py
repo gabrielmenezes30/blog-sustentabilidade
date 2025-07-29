@@ -31,8 +31,30 @@ def calculadora_carbono(request):
         form = CalculadoraPegadaCarbonoForm(request.POST)
         if form.is_valid():
             calculo = form.save(commit=False)
+            
+            # Associar usuário se estiver logado
+            if request.user.is_authenticated:
+                calculo.usuario = request.user
+            
+            calculo.save()
+            
             # Calcular a pegada de carbono
             pegada_mensal = calculo.calcular_pegada()
+            
+            # Se usuário está logado, processar gamificação
+            if request.user.is_authenticated:
+                from accounts.services import GamificacaoService
+                try:
+                    # Processar novo cálculo para gamificação
+                    GamificacaoService.processar_novo_calculo(request.user, calculo)
+                    
+                    # Adicionar XP por fazer o cálculo
+                    request.user.adicionar_experiencia(50, 'Cálculo de pegada de carbono realizado')
+                    
+                    messages.success(request, '🎉 Você ganhou 50 XP por calcular sua pegada de carbono!')
+                except Exception as e:
+                    # Log do erro mas não interrompe o fluxo
+                    print(f"Erro na gamificação: {e}")
             
             # Redirecionar para página de resultados
             return redirect('apps:resultado_carbono', calculo_id=calculo.id)
@@ -56,6 +78,32 @@ def calculadora_carbono(request):
 def resultado_carbono(request, calculo_id):
     """Exibe os resultados do cálculo de pegada de carbono"""
     calculo = get_object_or_404(CalculoPegadaCarbono, id=calculo_id)
+    
+    # Informações do perfil se usuário logado
+    perfil_info = None
+    emblemas_conquistados = []
+    nivel_atual = None
+    
+    if request.user.is_authenticated and calculo.usuario == request.user:
+        try:
+            from accounts.models import MetricasUsuario, UsuarioEmblema
+            metricas = MetricasUsuario.objects.get(usuario=request.user)
+            emblemas_conquistados = UsuarioEmblema.objects.filter(
+                usuario=request.user, 
+                visualizado=False
+            ).select_related('emblema')[:3]  # Últimos 3 emblemas
+            
+            nivel_atual = request.user.get_nivel_display()
+            
+            perfil_info = {
+                'nivel': nivel_atual,
+                'xp': request.user.pontos_sustentabilidade,
+                'proximos_xp': request.user.xp_para_proximo_nivel(),
+                'total_calculos': request.user.calculos_carbono.count(),
+                'emblemas_novos': emblemas_conquistados.count(),
+            }
+        except:
+            pass  # Não interrompe se houver erro
     
     # Obter comparações
     comparacao = calculo.get_comparacao_media()
@@ -235,7 +283,10 @@ def resultado_carbono(request, calculo_id):
         'dados_grafico': dados_grafico,
         'comparacoes': comparacoes,
         'progress_percentage': progress_percentage,
-        'categorias_foco': categorias_foco
+        'categorias_foco': categorias_foco,
+        'perfil_info': perfil_info,
+        'emblemas_conquistados': emblemas_conquistados,
+        'nivel_atual': nivel_atual,
     }
     
     return render(request, 'apps/resultado_carbono.html', context)

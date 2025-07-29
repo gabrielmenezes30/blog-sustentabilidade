@@ -1,0 +1,285 @@
+{% extends 'blog/dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Dicas Sustentáveis - Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-lightbulb me-2 text-success"></i>
+        Gerenciar Dicas Sustentáveis
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'dashboard_criar_dica' %}" class="btn btn-dashboard">
+                <i class="fas fa-plus me-2"></i>
+                Nova Dica
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Search and Filters -->
+<div class="dashboard-card card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-5">
+                <label for="search" class="form-label">Buscar</label>
+                <input type="text" class="form-control" id="search" name="search" 
+                       value="{{ request.GET.search }}" placeholder="Título ou descrição">
+            </div>
+            <div class="col-md-3">
+                <label for="categoria" class="form-label">Categoria</label>
+                <select class="form-select" id="categoria" name="categoria">
+                    <option value="">Todas as categorias</option>
+                    {% for categoria in categorias %}
+                    <option value="{{ categoria.id }}" 
+                            {% if request.GET.categoria == categoria.id|stringformat:"s" %}selected{% endif %}>
+                        {{ categoria.nome }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Todos</option>
+                    <option value="ativa" {% if request.GET.status == 'ativa' %}selected{% endif %}>Ativas</option>
+                    <option value="inativa" {% if request.GET.status == 'inativa' %}selected{% endif %}>Inativas</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-dashboard">
+                        <i class="fas fa-search me-2"></i>
+                        Buscar
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Dicas Grid -->
+<div class="row">
+    {% for dica in dicas %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="dashboard-card card h-100 {% if not dica.ativa %}opacity-75{% endif %}">
+            <div class="card-header bg-transparent border-0">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h6 class="card-title mb-1">
+                            <i class="fas fa-lightbulb me-2 text-warning"></i>
+                            {{ dica.titulo }}
+                        </h6>
+                        <span class="badge" style="background-color: {{ dica.categoria.cor|default:'#6c757d' }}">
+                            {{ dica.categoria.nome }}
+                        </span>
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary" type="button" 
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="{% url 'dashboard_editar_dica' dica.id %}">
+                                    <i class="fas fa-edit me-2"></i>Editar
+                                </a>
+                            </li>
+                            <li>
+                                <button class="dropdown-item" onclick="toggleDica({{ dica.id }})">
+                                    <i class="fas fa-{% if dica.ativa %}eye-slash{% else %}eye{% endif %} me-2"></i>
+                                    {% if dica.ativa %}Desativar{% else %}Ativar{% endif %}
+                                </button>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button class="dropdown-item text-danger" onclick="deleteDica({{ dica.id }}, '{{ dica.titulo }}')">
+                                    <i class="fas fa-trash me-2"></i>Excluir
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="card-text">{{ dica.descricao|truncatewords:20 }}</p>
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        <i class="fas fa-calendar me-1"></i>
+                        {{ dica.data_criacao|date:"d/m/Y" }}
+                    </small>
+                    <div class="d-flex align-items-center">
+                        {% if dica.ativa %}
+                        <span class="badge bg-success">
+                            <i class="fas fa-check me-1"></i>
+                            Ativa
+                        </span>
+                        {% else %}
+                        <span class="badge bg-secondary">
+                            <i class="fas fa-pause me-1"></i>
+                            Inativa
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <div class="d-flex justify-content-end">
+                    <div class="btn-group btn-group-sm">
+                        <a href="{% url 'dashboard_editar_dica' dica.id %}" 
+                           class="btn btn-outline-primary" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <button type="button" class="btn btn-outline-{% if dica.ativa %}warning{% else %}success{% endif %}" 
+                                onclick="toggleDica({{ dica.id }})" 
+                                title="{% if dica.ativa %}Desativar{% else %}Ativar{% endif %}">
+                            <i class="fas fa-{% if dica.ativa %}eye-slash{% else %}eye{% endif %}"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" 
+                                onclick="deleteDica({{ dica.id }}, '{{ dica.titulo }}')" title="Excluir">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-lightbulb fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">Nenhuma dica encontrada</h5>
+            <p class="text-muted">Crie sua primeira dica sustentável para ajudar os usuários!</p>
+            <a href="{% url 'dashboard_criar_dica' %}" class="btn btn-dashboard">
+                <i class="fas fa-plus me-2"></i>
+                Criar Primeira Dica
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if dicas.has_other_pages %}
+<div class="d-flex justify-content-center mt-4">
+    <nav aria-label="Navegação de dicas">
+        <ul class="pagination">
+            {% if dicas.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.categoria %}categoria={{ request.GET.categoria }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}page=1">Primeira</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.categoria %}categoria={{ request.GET.categoria }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}page={{ dicas.previous_page_number }}">Anterior</a>
+            </li>
+            {% endif %}
+            
+            <li class="page-item active">
+                <span class="page-link">{{ dicas.number }} de {{ dicas.paginator.num_pages }}</span>
+            </li>
+            
+            {% if dicas.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.categoria %}categoria={{ request.GET.categoria }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}page={{ dicas.next_page_number }}">Próxima</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?{% if request.GET.search %}search={{ request.GET.search }}&{% endif %}{% if request.GET.categoria %}categoria={{ request.GET.categoria }}&{% endif %}{% if request.GET.status %}status={{ request.GET.status }}&{% endif %}page={{ dicas.paginator.num_pages }}">Última</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+
+<!-- Quick Stats -->
+{% if dicas %}
+<div class="dashboard-card card mt-4">
+    <div class="card-header bg-transparent border-0">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-chart-bar me-2 text-success"></i>
+            Estatísticas das Dicas
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row text-center">
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <h4 class="text-success">{{ stats.total }}</h4>
+                    <small class="text-muted">Total de Dicas</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <h4 class="text-primary">{{ stats.ativas }}</h4>
+                    <small class="text-muted">Dicas Ativas</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <h4 class="text-warning">{{ stats.inativas }}</h4>
+                    <small class="text-muted">Dicas Inativas</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <h4 class="text-info">{{ stats.esta_semana }}</h4>
+                    <small class="text-muted">Esta Semana</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleDica(dicaId) {
+    fetch(`{% url "dashboard_toggle_dica" 0 %}`.replace('0', dicaId), {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Erro ao alterar status da dica');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Erro ao alterar status da dica');
+    });
+}
+
+function deleteDica(dicaId, dicaTitulo) {
+    if (confirm(`Tem certeza que deseja excluir a dica "${dicaTitulo}"?\n\nEsta ação não pode ser desfeita.`)) {
+        fetch(`{% url "dashboard_excluir_dica" 0 %}`.replace('0', dicaId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                return response.json().then(data => {
+                    alert(data.error || 'Erro ao excluir dica');
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Erro ao excluir dica');
+        });
+    }
+}
+</script>
+{% endblock %}

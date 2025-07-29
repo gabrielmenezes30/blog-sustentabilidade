@@ -15,6 +15,25 @@
     {% load static %}
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     
+    <style>
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4CAF50, #8BC34A);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .dropdown-toggle::after {
+            margin-left: 0.5rem;
+        }
+    </style>
+    
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -63,8 +82,60 @@
                     </li>
                 </ul>
                 
+                <!-- User Authentication -->
+                <ul class="navbar-nav ms-3">
+                    {% if user.is_authenticated %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                <div class="user-avatar me-2">
+                                    {% if user.first_name %}
+                                        {{ user.first_name.0|upper }}{{ user.last_name.0|upper }}
+                                    {% else %}
+                                        {{ user.username.0|upper }}
+                                    {% endif %}
+                                </div>
+                                <span class="d-none d-md-inline">{{ user.get_full_name|default:user.username }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'accounts:perfil' %}">
+                                        <i class="fas fa-user me-2"></i>Meu Perfil
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'accounts:emblemas' %}">
+                                        <i class="fas fa-medal me-2"></i>Meus Emblemas
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'accounts:ranking' %}">
+                                        <i class="fas fa-trophy me-2"></i>Ranking
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item" href="{% url 'accounts:logout' %}">
+                                        <i class="fas fa-sign-out-alt me-2"></i>Sair
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:login' %}">
+                                <i class="fas fa-sign-in-alt me-1"></i>Entrar
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-success ms-2" href="{% url 'accounts:cadastro' %}">
+                                <i class="fas fa-user-plus me-1"></i>Cadastrar
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+                
                 <!-- Search Form -->
-                <form class="d-flex ms-3" method="get" action="{% url 'blog:lista_posts' %}">
+                <form class="d-flex ms-3" method="get" action="{% url 'blog:lista_posts' %}">>
                     <input class="form-control me-2" type="search" name="busca" placeholder="Buscar..." value="{{ request.GET.busca }}">
                     <button class="btn btn-outline-success" type="submit">
                         <i class="fas fa-search"></i>

@@ -1,0 +1,189 @@
+{% extends 'blog/base.html' %}
+{% load static %}
+
+{% block title %}{{ categoria.nome }} - Posts{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Header da Categoria -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="text-center">
+                <div class="d-inline-block p-4 rounded-circle mb-3" style="background-color: {{ categoria.cor|default:'#2d7d32' }}20;">
+                    <i class="fas fa-tag fa-3x" style="color: {{ categoria.cor|default:'#2d7d32' }};"></i>
+                </div>
+                <h1 class="display-5 fw-bold mb-3">{{ categoria.nome }}</h1>
+                {% if categoria.descricao %}
+                <p class="lead text-muted">{{ categoria.descricao }}</p>
+                {% endif %}
+                <div class="d-flex justify-content-center align-items-center gap-3 flex-wrap">
+                    <span class="badge bg-primary fs-6 px-3 py-2">
+                        <i class="fas fa-newspaper me-2"></i>
+                        {{ posts.paginator.count }} post{{ posts.paginator.count|pluralize }}
+                    </span>
+                    <a href="{% url 'blog:lista_categorias' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Todas as Categorias
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Posts Grid -->
+    {% if posts %}
+    <div class="row g-4">
+        {% for post in posts %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm hover-card">
+                {% if post.imagem_destaque %}
+                <img src="{{ post.imagem_destaque.url }}" class="card-img-top" alt="{{ post.titulo }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                    <i class="fas fa-leaf fa-3x text-muted"></i>
+                </div>
+                {% endif %}
+                
+                <div class="card-body d-flex flex-column">
+                    <div class="mb-2">
+                        {% if post.destaque %}
+                        <span class="badge bg-warning text-dark me-2">
+                            <i class="fas fa-star me-1"></i>Destaque
+                        </span>
+                        {% endif %}
+                        <span class="badge rounded-pill" style="background-color: {{ categoria.cor|default:'#2d7d32' }};">
+                            {{ categoria.nome }}
+                        </span>
+                    </div>
+                    <h5 class="card-title">{{ post.titulo }}</h5>
+                    <p class="card-text text-muted flex-grow-1">{{ post.resumo }}</p>
+                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar me-1"></i>{{ post.data_publicacao|date:"d/m/Y" }}
+                        </small>
+                        <a href="{{ post.get_absolute_url }}" class="btn btn-outline-success btn-sm">
+                            Ler mais <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Paginação -->
+    {% if posts.has_other_pages %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <nav aria-label="Navegação de posts">
+                <ul class="pagination justify-content-center">
+                    {% if posts.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ posts.previous_page_number }}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in posts.paginator.page_range %}
+                    {% if posts.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > posts.number|add:'-3' and num < posts.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if posts.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ posts.next_page_number }}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ posts.paginator.num_pages }}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Nenhum post encontrado -->
+    <div class="row">
+        <div class="col-12">
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                    <h3 class="text-muted">Nenhum post encontrado</h3>
+                    <p class="text-muted">Esta categoria ainda não possui posts publicados.</p>
+                </div>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="{% url 'blog:lista_posts' %}" class="btn btn-success">
+                        <i class="fas fa-newspaper me-2"></i>
+                        Ver Todos os Posts
+                    </a>
+                    <a href="{% url 'blog:lista_categorias' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-tags me-2"></i>
+                        Outras Categorias
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Outras Categorias -->
+    {% if categorias %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="text-center mb-4">Explorar Outras Categorias</h3>
+            <div class="row g-3">
+                {% for cat in categorias %}
+                {% if cat != categoria %}
+                <div class="col-md-6 col-lg-3">
+                    <a href="{% url 'blog:posts_por_categoria' cat.slug %}" class="text-decoration-none">
+                        <div class="card border-0 text-center h-100 hover-card">
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <div class="d-inline-block p-3 rounded-circle" style="background-color: {{ cat.cor|default:'#6c757d' }}20;">
+                                        <i class="fas fa-tag fa-2x" style="color: {{ cat.cor|default:'#6c757d' }};"></i>
+                                    </div>
+                                </div>
+                                <h6 class="card-title">{{ cat.nome }}</h6>
+                                <small class="text-muted">{{ cat.posts.count }} post{{ cat.posts.count|pluralize }}</small>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.hover-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hover-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+</style>
+{% endblock %}

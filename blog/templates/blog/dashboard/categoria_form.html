@@ -1,0 +1,289 @@
+{% extends 'blog/dashboard/base.html' %}
+{% load static %}
+
+{% block title %}{% if categoria %}Editar Categoria{% else %}Criar Categoria{% endif %} - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+.color-preview {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #dee2e6;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 10px;
+}
+
+.color-picker-container {
+    position: relative;
+}
+
+.preset-colors {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.preset-color {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.preset-color:hover,
+.preset-color.selected {
+    border-color: #0d6efd;
+    transform: scale(1.1);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-{% if categoria %}edit{% else %}plus{% endif %} me-2 text-success"></i>
+        {% if categoria %}Editar Categoria{% else %}Criar Nova Categoria{% endif %}
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'dashboard_categorias' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>
+                Voltar
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Form Column -->
+    <div class="col-lg-8">
+        <div class="form-dashboard">
+            <form method="post" id="categoriaForm">
+                {% csrf_token %}
+                
+                <!-- Nome -->
+                <div class="form-floating mb-3">
+                    {{ form.nome }}
+                    <label for="{{ form.nome.id_for_label }}">Nome da Categoria</label>
+                    {% if form.nome.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.nome.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Descrição -->
+                <div class="form-floating mb-3">
+                    {{ form.descricao }}
+                    <label for="{{ form.descricao.id_for_label }}">Descrição</label>
+                    <div class="form-text">Descreva o tipo de conteúdo desta categoria</div>
+                    {% if form.descricao.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.descricao.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Cor -->
+                <div class="mb-4">
+                    <label for="{{ form.cor.id_for_label }}" class="form-label">Cor da Categoria</label>
+                    <div class="color-picker-container">
+                        <div class="input-group">
+                            {{ form.cor }}
+                            <span class="input-group-text">
+                                <div class="color-preview" id="colorPreview"></div>
+                            </span>
+                        </div>
+                        
+                        <!-- Cores Pré-definidas -->
+                        <div class="preset-colors">
+                            <div class="preset-color" data-color="#2d7d32" style="background-color: #2d7d32;" title="Verde Principal"></div>
+                            <div class="preset-color" data-color="#4caf50" style="background-color: #4caf50;" title="Verde Claro"></div>
+                            <div class="preset-color" data-color="#81c784" style="background-color: #81c784;" title="Verde Pastel"></div>
+                            <div class="preset-color" data-color="#66bb6a" style="background-color: #66bb6a;" title="Verde Médio"></div>
+                            <div class="preset-color" data-color="#8bc34a" style="background-color: #8bc34a;" title="Verde Lima"></div>
+                            <div class="preset-color" data-color="#cddc39" style="background-color: #cddc39;" title="Limão"></div>
+                            <div class="preset-color" data-color="#ffeb3b" style="background-color: #ffeb3b;" title="Amarelo"></div>
+                            <div class="preset-color" data-color="#ffc107" style="background-color: #ffc107;" title="Âmbar"></div>
+                            <div class="preset-color" data-color="#ff9800" style="background-color: #ff9800;" title="Laranja"></div>
+                            <div class="preset-color" data-color="#795548" style="background-color: #795548;" title="Marrom"></div>
+                            <div class="preset-color" data-color="#607d8b" style="background-color: #607d8b;" title="Cinza Azulado"></div>
+                            <div class="preset-color" data-color="#0288d1" style="background-color: #0288d1;" title="Azul"></div>
+                        </div>
+                        
+                        <div class="form-text">Escolha uma cor que represente esta categoria. A cor será usada em badges e destaques.</div>
+                        {% if form.cor.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.cor.errors.0 }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="d-flex gap-2">
+                    <button type="submit" name="action" value="save" class="btn btn-dashboard">
+                        <i class="fas fa-save me-2"></i>
+                        {% if categoria %}Atualizar Categoria{% else %}Criar Categoria{% endif %}
+                    </button>
+                    
+                    <button type="submit" name="action" value="save_and_continue" class="btn btn-outline-primary">
+                        <i class="fas fa-edit me-2"></i>
+                        Salvar e Continuar Editando
+                    </button>
+                    
+                    <a href="{% url 'dashboard_categorias' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Preview Column -->
+    <div class="col-lg-4">
+        <div class="sticky-top" style="top: 20px;">
+            <!-- Preview -->
+            <div class="dashboard-card card mb-3">
+                <div class="card-header bg-transparent border-0">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-eye me-2"></i>
+                        Prévia da Categoria
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="preview-card" id="categoriaPreview">
+                        <div class="category-badge-preview mb-3">
+                            <span class="badge preview-badge" id="badgePreview" style="background-color: #6c757d;">
+                                <i class="fas fa-tag me-1"></i>
+                                <span id="badgeText">Nome da Categoria</span>
+                            </span>
+                        </div>
+                        
+                        <div class="category-card-preview border rounded p-3">
+                            <div class="category-header p-2 rounded-top text-white" id="headerPreview" style="background-color: #6c757d;">
+                                <h6 class="mb-0" id="titlePreview">Nome da Categoria</h6>
+                            </div>
+                            <div class="p-2">
+                                <p class="mb-0" id="descriptionPreview">Descrição da categoria</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info -->
+            {% if categoria %}
+            <div class="dashboard-card card">
+                <div class="card-header bg-transparent border-0">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Informações da Categoria
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center mb-3">
+                        <div class="col-6">
+                            <div class="border-end">
+                                <h5 class="mb-0 text-primary">{{ categoria.posts.count }}</h5>
+                                <small class="text-muted">Posts</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <h5 class="mb-0 text-success">{{ categoria.dicas.count }}</h5>
+                            <small class="text-muted">Dicas</small>
+                        </div>
+                    </div>
+                    
+                    <p class="small mb-1"><strong>Criada em:</strong> {{ categoria.data_criacao|date:"d/m/Y H:i" }}</p>
+                    <p class="small mb-1"><strong>Slug:</strong> <code>{{ categoria.slug }}</code></p>
+                    <p class="small mb-0"><strong>URL:</strong> 
+                        <a href="{% url 'posts_por_categoria' categoria.slug %}" 
+                           target="_blank" class="text-decoration-none">
+                            Ver posts <i class="fas fa-external-link-alt ms-1"></i>
+                        </a>
+                    </p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const nomeField = document.getElementById('{{ form.nome.id_for_label }}');
+    const descricaoField = document.getElementById('{{ form.descricao.id_for_label }}');
+    const corField = document.getElementById('{{ form.cor.id_for_label }}');
+    const colorPreview = document.getElementById('colorPreview');
+    const badgePreview = document.getElementById('badgePreview');
+    const badgeText = document.getElementById('badgeText');
+    const titlePreview = document.getElementById('titlePreview');
+    const descriptionPreview = document.getElementById('descriptionPreview');
+    const headerPreview = document.getElementById('headerPreview');
+    const presetColors = document.querySelectorAll('.preset-color');
+    
+    // Update preview functions
+    function updateColorPreview() {
+        const color = corField.value || '#6c757d';
+        colorPreview.style.backgroundColor = color;
+        badgePreview.style.backgroundColor = color;
+        headerPreview.style.backgroundColor = color;
+        
+        // Update selected preset color
+        presetColors.forEach(preset => {
+            preset.classList.remove('selected');
+            if (preset.dataset.color === color) {
+                preset.classList.add('selected');
+            }
+        });
+    }
+    
+    function updateNamePreview() {
+        const name = nomeField.value.trim() || 'Nome da Categoria';
+        badgeText.textContent = name;
+        titlePreview.textContent = name;
+    }
+    
+    function updateDescriptionPreview() {
+        const description = descricaoField.value.trim() || 'Descrição da categoria';
+        descriptionPreview.textContent = description;
+    }
+    
+    // Event listeners
+    if (nomeField) {
+        nomeField.addEventListener('input', updateNamePreview);
+        updateNamePreview();
+    }
+    
+    if (descricaoField) {
+        descricaoField.addEventListener('input', updateDescriptionPreview);
+        updateDescriptionPreview();
+    }
+    
+    if (corField) {
+        corField.addEventListener('input', updateColorPreview);
+        updateColorPreview();
+    }
+    
+    // Preset color selection
+    presetColors.forEach(preset => {
+        preset.addEventListener('click', function() {
+            corField.value = this.dataset.color;
+            updateColorPreview();
+        });
+    });
+    
+    // Initial preview update
+    updateColorPreview();
+});
+</script>
+{% endblock %}

@@ -1,5 +1,5 @@
 from django.db import models
-from django.contrib.auth.models import User
+from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -25,7 +25,7 @@ class Post(models.Model):
     
     titulo = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True)
-    autor = models.ForeignKey(User, on_delete=models.CASCADE, related_name='posts_blog')
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='posts_blog')
     categoria = models.ForeignKey(Categoria, on_delete=models.CASCADE, related_name='posts')
     resumo = models.TextField(max_length=300, help_text='Resumo do post (máximo 300 caracteres)')
     conteudo = models.TextField()

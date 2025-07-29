@@ -1,0 +1,331 @@
+{% extends 'blog/dashboard/base.html' %}
+{% load static %}
+
+{% block title %}{% if post %}Editar Post{% else %}Criar Post{% endif %} - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+.preview-container {
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 15px;
+    background-color: #f8f9fa;
+}
+
+.image-preview {
+    max-width: 200px;
+    max-height: 200px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.form-floating textarea {
+    min-height: 120px;
+}
+
+.markdown-help {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-{% if post %}edit{% else %}plus{% endif %} me-2 text-success"></i>
+        {% if post %}Editar Post{% else %}Criar Novo Post{% endif %}
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'dashboard_posts' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>
+                Voltar
+            </a>
+        </div>
+    </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" id="postForm">
+    {% csrf_token %}
+    
+    <div class="row">
+        <!-- Form Column -->
+        <div class="col-lg-8">
+            <div class="form-dashboard">
+                <!-- Título -->
+                <div class="form-floating mb-3">
+                    {{ form.titulo }}
+                    <label for="{{ form.titulo.id_for_label }}">Título do Post</label>
+                    {% if form.titulo.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.titulo.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Categoria e Status -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            {{ form.categoria }}
+                            <label for="{{ form.categoria.id_for_label }}">Categoria</label>
+                        </div>
+                        {% if form.categoria.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.categoria.errors.0 }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            {{ form.status }}
+                            <label for="{{ form.status.id_for_label }}">Status</label>
+                        </div>
+                        {% if form.status.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.status.errors.0 }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Resumo -->
+                <div class="form-floating mb-3">
+                    {{ form.resumo }}
+                    <label for="{{ form.resumo.id_for_label }}">Resumo</label>
+                    <div class="form-text">Máximo de 300 caracteres</div>
+                    {% if form.resumo.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.resumo.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Conteúdo -->
+                <div class="mb-3">
+                    <label for="{{ form.conteudo.id_for_label }}" class="form-label">Conteúdo</label>
+                    {{ form.conteudo }}
+                    <div class="markdown-help mt-2">
+                        <strong>Markdown suportado:</strong>
+                        <code>**negrito**</code>, <code>*itálico*</code>, 
+                        <code># Título</code>, <code>- Lista</code>, 
+                        <code>[link](url)</code>, <code>![imagem](url)</code>
+                    </div>
+                    {% if form.conteudo.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.conteudo.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Imagem de Destaque -->
+                <div class="mb-3">
+                    <label for="{{ form.imagem_destaque.id_for_label }}" class="form-label">Imagem de Destaque</label>
+                    {{ form.imagem_destaque }}
+                    {% if post and post.imagem_destaque %}
+                    <div class="mt-2">
+                        <p class="small text-muted">Imagem atual:</p>
+                        <img src="{{ post.imagem_destaque.url }}" alt="Imagem atual" class="image-preview">
+                    </div>
+                    {% endif %}
+                    {% if form.imagem_destaque.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.imagem_destaque.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Post em Destaque -->
+                <div class="form-check mb-4">
+                    {{ form.destaque }}
+                    <label class="form-check-label" for="{{ form.destaque.id_for_label }}">
+                        <strong>Post em Destaque</strong>
+                        <br><small class="text-muted">Posts em destaque aparecem com maior prioridade na página inicial</small>
+                    </label>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="d-flex gap-2">
+                    <button type="submit" name="action" value="save" class="btn btn-dashboard">
+                        <i class="fas fa-save me-2"></i>
+                        {% if post %}Atualizar Post{% else %}Criar Post{% endif %}
+                    </button>
+                    
+                    <button type="submit" name="action" value="save_and_continue" class="btn btn-outline-primary">
+                        <i class="fas fa-edit me-2"></i>
+                        Salvar e Continuar Editando
+                    </button>
+                    
+                    {% if post and post.status == 'rascunho' %}
+                    <button type="submit" name="action" value="publish" class="btn btn-success">
+                        <i class="fas fa-rocket me-2"></i>
+                        Publicar
+                    </button>
+                    {% endif %}
+                    
+                    <a href="{% url 'dashboard_posts' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>
+                        Cancelar
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Column -->
+        <div class="col-lg-4">
+            <div class="sticky-top" style="top: 20px;">
+                <!-- Post Info -->
+                <div class="dashboard-card card mb-3">
+                    <div class="card-header bg-transparent border-0">
+                        <h6 class="card-title mb-0">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Informações do Post
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        {% if post %}
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="border-end">
+                                    <h5 class="mb-0 text-success">{{ post.visualizacoes|default:0 }}</h5>
+                                    <small class="text-muted">Visualizações</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <h5 class="mb-0 text-info">{{ post.comentarios.count }}</h5>
+                                <small class="text-muted">Comentários</small>
+                            </div>
+                        </div>
+                        <hr>
+                        <p class="small mb-1"><strong>Criado em:</strong> {{ post.data_criacao|date:"d/m/Y H:i" }}</p>
+                        {% if post.data_publicacao %}
+                        <p class="small mb-1"><strong>Publicado em:</strong> {{ post.data_publicacao|date:"d/m/Y H:i" }}</p>
+                        {% endif %}
+                        <p class="small mb-0"><strong>URL:</strong> 
+                            <a href="{% url 'post_detail' post.categoria.slug post.slug %}" 
+                               target="_blank" class="text-decoration-none">
+                                Ver post <i class="fas fa-external-link-alt ms-1"></i>
+                            </a>
+                        </p>
+                        {% else %}
+                        <p class="text-muted text-center">
+                            <i class="fas fa-file-alt fa-2x mb-2 d-block"></i>
+                            Informações aparecerão após salvar o post
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Preview -->
+                <div class="dashboard-card card">
+                    <div class="card-header bg-transparent border-0">
+                        <h6 class="card-title mb-0">
+                            <i class="fas fa-eye me-2"></i>
+                            Prévia do Resumo
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="preview-container" id="resumoPreview">
+                            <p class="text-muted text-center">
+                                <i class="fas fa-edit"></i>
+                                Digite o resumo para ver a prévia
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Preview do resumo
+    const resumoField = document.getElementById('{{ form.resumo.id_for_label }}');
+    const resumoPreview = document.getElementById('resumoPreview');
+    
+    function updateResumoPreview() {
+        const text = resumoField.value.trim();
+        if (text) {
+            resumoPreview.innerHTML = `<p>${text}</p>`;
+        } else {
+            resumoPreview.innerHTML = '<p class="text-muted text-center"><i class="fas fa-edit"></i> Digite o resumo para ver a prévia</p>';
+        }
+    }
+    
+    if (resumoField) {
+        resumoField.addEventListener('input', updateResumoPreview);
+        updateResumoPreview(); // Initial preview
+    }
+    
+    // Preview da imagem
+    const imagemField = document.getElementById('{{ form.imagem_destaque.id_for_label }}');
+    
+    if (imagemField) {
+        imagemField.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const existingPreview = document.querySelector('.new-image-preview');
+                    if (existingPreview) {
+                        existingPreview.remove();
+                    }
+                    
+                    const preview = document.createElement('div');
+                    preview.className = 'mt-2 new-image-preview';
+                    preview.innerHTML = `
+                        <p class="small text-muted">Nova imagem:</p>
+                        <img src="${e.target.result}" alt="Nova imagem" class="image-preview">
+                    `;
+                    imagemField.parentNode.appendChild(preview);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+    
+    // Auto-save (rascunho)
+    let autoSaveTimeout;
+    const form = document.getElementById('postForm');
+    const formInputs = form.querySelectorAll('input, textarea, select');
+    
+    function autoSave() {
+        clearTimeout(autoSaveTimeout);
+        autoSaveTimeout = setTimeout(() => {
+            // Only auto-save if we're editing an existing post
+            {% if post %}
+            const formData = new FormData(form);
+            formData.append('action', 'auto_save');
+            
+            fetch(window.location.href, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    console.log('Auto-save successful');
+                }
+            })
+            .catch(error => {
+                console.log('Auto-save failed:', error);
+            });
+            {% endif %}
+        }, 10000); // Auto-save after 10 seconds of inactivity
+    }
+    
+    formInputs.forEach(input => {
+        input.addEventListener('input', autoSave);
+    });
+});
+</script>
+{% endblock %}

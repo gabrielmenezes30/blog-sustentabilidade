@@ -1,10 +1,20 @@
 from django.db import models
-from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
+from django.contrib.auth import get_user_model
 import json
+
+User = get_user_model()
 
 class CalculoPegadaCarbono(models.Model):
     # Informações básicas
+    usuario = models.ForeignKey(
+        User, 
+        on_delete=models.CASCADE, 
+        null=True, 
+        blank=True, 
+        related_name='calculos_carbono',
+        verbose_name="Usuário"
+    )
     usuario_nome = models.CharField(max_length=100, verbose_name="Nome")
     usuario_email = models.EmailField(blank=True, verbose_name="Email (opcional)")
     data_calculo = models.DateTimeField(auto_now_add=True)
@@ -98,6 +108,10 @@ class CalculoPegadaCarbono(models.Model):
     @property
     def co2_consumo_ano(self):
         return self.pegada_consumo * 12
+    
+    @property
+    def co2_total_ano(self):
+        return self.pegada_total_anual
     
     @property
     def total_co2_ano(self):

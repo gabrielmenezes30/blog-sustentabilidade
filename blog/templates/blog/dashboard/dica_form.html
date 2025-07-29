@@ -1,0 +1,265 @@
+{% extends 'blog/dashboard/base.html' %}
+{% load static %}
+
+{% block title %}{% if dica %}Editar Dica{% else %}Criar Dica{% endif %} - Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-{% if dica %}edit{% else %}plus{% endif %} me-2 text-success"></i>
+        {% if dica %}Editar Dica Sustentável{% else %}Criar Nova Dica Sustentável{% endif %}
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'dashboard_dicas' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>
+                Voltar
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Form Column -->
+    <div class="col-lg-8">
+        <div class="form-dashboard">
+            <form method="post" id="dicaForm">
+                {% csrf_token %}
+                
+                <!-- Título -->
+                <div class="form-floating mb-3">
+                    {{ form.titulo }}
+                    <label for="{{ form.titulo.id_for_label }}">Título da Dica</label>
+                    {% if form.titulo.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.titulo.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Categoria -->
+                <div class="form-floating mb-3">
+                    {{ form.categoria }}
+                    <label for="{{ form.categoria.id_for_label }}">Categoria</label>
+                    {% if form.categoria.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.categoria.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Descrição -->
+                <div class="mb-3">
+                    <label for="{{ form.descricao.id_for_label }}" class="form-label">Descrição da Dica</label>
+                    {{ form.descricao }}
+                    <div class="form-text">Descreva detalhadamente a dica sustentável. Seja claro e prático.</div>
+                    {% if form.descricao.errors %}
+                    <div class="invalid-feedback d-block">
+                        {{ form.descricao.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Status Ativa -->
+                <div class="form-check mb-4">
+                    {{ form.ativa }}
+                    <label class="form-check-label" for="{{ form.ativa.id_for_label }}">
+                        <strong>Dica Ativa</strong>
+                        <br><small class="text-muted">Dicas ativas são mostradas aos usuários e na calculadora de pegada de carbono</small>
+                    </label>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="d-flex gap-2">
+                    <button type="submit" name="action" value="save" class="btn btn-dashboard">
+                        <i class="fas fa-save me-2"></i>
+                        {% if dica %}Atualizar Dica{% else %}Criar Dica{% endif %}
+                    </button>
+                    
+                    <button type="submit" name="action" value="save_and_continue" class="btn btn-outline-primary">
+                        <i class="fas fa-edit me-2"></i>
+                        Salvar e Continuar Editando
+                    </button>
+                    
+                    {% if dica and not dica.ativa %}
+                    <button type="submit" name="action" value="activate" class="btn btn-success">
+                        <i class="fas fa-eye me-2"></i>
+                        Ativar Dica
+                    </button>
+                    {% endif %}
+                    
+                    <a href="{% url 'dashboard_dicas' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Preview Column -->
+    <div class="col-lg-4">
+        <div class="sticky-top" style="top: 20px;">
+            <!-- Preview -->
+            <div class="dashboard-card card mb-3">
+                <div class="card-header bg-transparent border-0">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-eye me-2"></i>
+                        Prévia da Dica
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="dica-preview-card border rounded p-3">
+                        <div class="d-flex align-items-start mb-3">
+                            <div class="flex-shrink-0">
+                                <div class="rounded-circle bg-warning d-flex align-items-center justify-content-center" 
+                                     style="width: 40px; height: 40px;">
+                                    <i class="fas fa-lightbulb text-white"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h6 class="mb-1" id="titlePreview">Título da Dica</h6>
+                                <span class="badge preview-category-badge" id="categoryPreview" style="background-color: #6c757d;">
+                                    Categoria
+                                </span>
+                            </div>
+                        </div>
+                        <p class="mb-0" id="descriptionPreview">Descrição da dica aparecerá aqui...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info -->
+            {% if dica %}
+            <div class="dashboard-card card">
+                <div class="card-header bg-transparent border-0">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Informações da Dica
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Status:</span>
+                            {% if dica.ativa %}
+                            <span class="badge bg-success">
+                                <i class="fas fa-check me-1"></i>
+                                Ativa
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary">
+                                <i class="fas fa-pause me-1"></i>
+                                Inativa
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <p class="small mb-1"><strong>Criada em:</strong> {{ dica.data_criacao|date:"d/m/Y H:i" }}</p>
+                    {% if dica.data_atualizacao %}
+                    <p class="small mb-1"><strong>Atualizada em:</strong> {{ dica.data_atualizacao|date:"d/m/Y H:i" }}</p>
+                    {% endif %}
+                    
+                    <div class="mt-3">
+                        <h6 class="small">Exibição:</h6>
+                        <ul class="small list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>Página de dicas</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Calculadora de pegada</li>
+                            <li><i class="fas fa-check text-success me-2"></i>Posts relacionados</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="dashboard-card card">
+                <div class="card-header bg-transparent border-0">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        Sobre as Dicas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        As dicas sustentáveis são exibidas em várias partes do site:
+                    </p>
+                    <ul class="small list-unstyled">
+                        <li><i class="fas fa-check text-success me-2"></i>Página dedicada às dicas</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Resultados da calculadora</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Sidebar dos posts</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Recomendações personalizadas</li>
+                    </ul>
+                    
+                    <div class="alert alert-info alert-sm mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Dica:</strong> Seja específico e prático. Dicas claras são mais úteis!
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tituloField = document.getElementById('{{ form.titulo.id_for_label }}');
+    const categoriaField = document.getElementById('{{ form.categoria.id_for_label }}');
+    const descricaoField = document.getElementById('{{ form.descricao.id_for_label }}');
+    const titlePreview = document.getElementById('titlePreview');
+    const categoryPreview = document.getElementById('categoryPreview');
+    const descriptionPreview = document.getElementById('descriptionPreview');
+    
+    // Categories data for preview
+    const categorias = {
+        {% for categoria in form.categoria.queryset %}
+        '{{ categoria.id }}': {
+            nome: '{{ categoria.nome }}',
+            cor: '{{ categoria.cor|default:"#6c757d" }}'
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    };
+    
+    // Update preview functions
+    function updateTitlePreview() {
+        const title = tituloField.value.trim() || 'Título da Dica';
+        titlePreview.textContent = title;
+    }
+    
+    function updateCategoryPreview() {
+        const categoriaId = categoriaField.value;
+        if (categoriaId && categorias[categoriaId]) {
+            const categoria = categorias[categoriaId];
+            categoryPreview.textContent = categoria.nome;
+            categoryPreview.style.backgroundColor = categoria.cor;
+        } else {
+            categoryPreview.textContent = 'Categoria';
+            categoryPreview.style.backgroundColor = '#6c757d';
+        }
+    }
+    
+    function updateDescriptionPreview() {
+        const description = descricaoField.value.trim() || 'Descrição da dica aparecerá aqui...';
+        descriptionPreview.textContent = description;
+    }
+    
+    // Event listeners
+    if (tituloField) {
+        tituloField.addEventListener('input', updateTitlePreview);
+        updateTitlePreview();
+    }
+    
+    if (categoriaField) {
+        categoriaField.addEventListener('change', updateCategoryPreview);
+        updateCategoryPreview();
+    }
+    
+    if (descricaoField) {
+        descricaoField.addEventListener('input', updateDescriptionPreview);
+        updateDescriptionPreview();
+    }
+});
+</script>
+{% endblock %}

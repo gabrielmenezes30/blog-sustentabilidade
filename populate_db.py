@@ -6,10 +6,12 @@ from django.conf import settings
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'sustentabilidade_blog.settings')
 django.setup()
 
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from blog.models import Categoria, Post, DicaSustentavel
 from django.utils import timezone
 from django.utils.text import slugify
+
+User = get_user_model()  # Usa o modelo CustomUser
 
 def create_sample_data():
     # Criar categorias

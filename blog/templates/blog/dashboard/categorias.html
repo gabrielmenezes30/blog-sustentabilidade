@@ -1,0 +1,215 @@
+{% extends 'blog/dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Categorias - Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-tags me-2 text-success"></i>
+        Gerenciar Categorias
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group me-2">
+            <a href="{% url 'dashboard_criar_categoria' %}" class="btn btn-dashboard">
+                <i class="fas fa-plus me-2"></i>
+                Nova Categoria
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Categories Grid -->
+<div class="row">
+    {% for categoria in categorias %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="dashboard-card card h-100">
+            <div class="card-header" style="background-color: {{ categoria.cor|default:'#6c757d' }}; color: white;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-tag me-2"></i>
+                        {{ categoria.nome }}
+                    </h6>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-light btn-outline-light" type="button" 
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="{% url 'dashboard_editar_categoria' categoria.id %}">
+                                    <i class="fas fa-edit me-2"></i>Editar
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'posts_por_categoria' categoria.slug %}" target="_blank">
+                                    <i class="fas fa-eye me-2"></i>Ver Posts
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-danger" href="#" 
+                                   onclick="deleteCategoria({{ categoria.id }}, '{{ categoria.nome }}')">
+                                    <i class="fas fa-trash me-2"></i>Excluir
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <p class="card-text">{{ categoria.descricao|default:"Sem descrição" }}</p>
+                
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h5 class="mb-0 text-primary">{{ categoria.posts.count }}</h5>
+                            <small class="text-muted">Posts</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h5 class="mb-0 text-success">{{ categoria.dicas.count }}</h5>
+                        <small class="text-muted">Dicas</small>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        Criada em {{ categoria.data_criacao|date:"d/m/Y" }}
+                    </small>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{% url 'dashboard_editar_categoria' categoria.id %}" 
+                           class="btn btn-outline-primary" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <a href="{% url 'posts_por_categoria' categoria.slug %}" 
+                           target="_blank" class="btn btn-outline-success" title="Ver Posts">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-tags fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">Nenhuma categoria encontrada</h5>
+            <p class="text-muted">Crie sua primeira categoria para organizar os posts!</p>
+            <a href="{% url 'dashboard_criar_categoria' %}" class="btn btn-dashboard">
+                <i class="fas fa-plus me-2"></i>
+                Criar Primeira Categoria
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Summary Card -->
+{% if categorias %}
+<div class="dashboard-card card mt-4">
+    <div class="card-header bg-transparent border-0">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-chart-pie me-2 text-success"></i>
+            Resumo das Categorias
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <canvas id="categoriasChart" height="300"></canvas>
+            </div>
+            <div class="col-md-6">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Categoria</th>
+                                <th class="text-center">Posts</th>
+                                <th class="text-center">Dicas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for categoria in categorias %}
+                            <tr>
+                                <td>
+                                    <span class="badge me-2" style="background-color: {{ categoria.cor }}; width: 12px; height: 12px;"></span>
+                                    {{ categoria.nome }}
+                                </td>
+                                <td class="text-center">{{ categoria.posts.count }}</td>
+                                <td class="text-center">{{ categoria.dicas.count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if categorias %}
+// Chart for categories
+const ctx = document.getElementById('categoriasChart').getContext('2d');
+const categoriasChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for categoria in categorias %}'{{ categoria.nome }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            data: [{% for categoria in categorias %}{{ categoria.posts.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            backgroundColor: [{% for categoria in categorias %}'{{ categoria.cor|default:"#6c757d" }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 20,
+                    usePointStyle: true
+                }
+            },
+            title: {
+                display: true,
+                text: 'Distribuição de Posts por Categoria'
+            }
+        }
+    }
+});
+{% endif %}
+
+function deleteCategoria(categoriaId, categoriaNome) {
+    if (confirm(`Tem certeza que deseja excluir a categoria "${categoriaNome}"?\n\nEsta ação não pode ser desfeita e todos os posts desta categoria ficarão sem categoria.`)) {
+        fetch(`{% url "dashboard_excluir_categoria" 0 %}`.replace('0', categoriaId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                return response.json().then(data => {
+                    alert(data.error || 'Erro ao excluir categoria');
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Erro ao excluir categoria');
+        });
+    }
+}
+</script>
+{% endblock %}
