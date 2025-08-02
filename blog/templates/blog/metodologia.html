@@ -1,0 +1,360 @@
+{% extends "blog/base.html" %}
+{% load static %}
+
+{% block title %}Metodologia - EcoVida{% endblock %}
+
+{% block extra_css %}
+<style>
+    .metodologia-header {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        padding: 4rem 0;
+        margin-bottom: 3rem;
+    }
+    
+    .metodologia-section {
+        margin-bottom: 2.5rem;
+    }
+    
+    .metodologia-section h3 {
+        color: #28a745;
+        border-bottom: 2px solid #28a745;
+        padding-bottom: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .fator-emissao {
+        background: #f8f9fa;
+        border-left: 4px solid #28a745;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 0 8px 8px 0;
+    }
+    
+    .fator-emissao strong {
+        color: #28a745;
+    }
+    
+    .disclaimer {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-top: 2rem;
+    }
+    
+    .metodologia-nav {
+        position: sticky;
+        top: 20px;
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .metodologia-nav .nav-link {
+        color: #495057;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .metodologia-nav .nav-link:hover {
+        color: #28a745;
+        background: none;
+    }
+    
+    .metodologia-nav .nav-link.active {
+        color: #28a745;
+        font-weight: bold;
+    }
+    
+    .reference-list {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-top: 2rem;
+    }
+    
+    .reference-list h4 {
+        color: #495057;
+        margin-bottom: 1rem;
+    }
+    
+    .reference-list ol li {
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="metodologia-header">
+    <div class="container">
+        <div class="row justify-content-center text-center">
+            <div class="col-md-8">
+                <h1 class="display-4 mb-3">
+                    <i class="fas fa-microscope me-3"></i>Metodologia de Cálculo
+                </h1>
+                <p class="lead">
+                    Transparência e precisão na avaliação da sua pegada de carbono
+                </p>
+                <p>
+                    Nossa calculadora foi desenvolvida com base em metodologias reconhecidas e dados científicos 
+                    para fornecer estimativas precisas adaptadas à realidade brasileira.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <!-- Navegação lateral -->
+        <div class="col-md-3">
+            <nav class="metodologia-nav">
+                <h5 class="mb-3">Navegação</h5>
+                <div class="nav flex-column">
+                    <a class="nav-link" href="#introducao">Introdução</a>
+                    <a class="nav-link" href="#fatores-emissao">Fatores de Emissão</a>
+                    <a class="nav-link" href="#categorias">Categorias de Cálculo</a>
+                    <a class="nav-link" href="#limitacoes">Limitações</a>
+                    <a class="nav-link" href="#referencias">Referências</a>
+                </div>
+            </nav>
+        </div>
+        
+        <!-- Conteúdo principal -->
+        <div class="col-md-9">
+            <!-- Introdução -->
+            <section id="introducao" class="metodologia-section">
+                <h3><i class="fas fa-info-circle me-2"></i>Introdução</h3>
+                <p>
+                    Nossa calculadora de pegada de carbono foi desenvolvida com base em metodologias e dados de fontes reconhecidas, 
+                    como o <strong>Programa Brasileiro GHG Protocol</strong> e estudos acadêmicos recentes, para fornecer uma 
+                    estimativa precisa e adaptada à realidade brasileira.
+                </p>
+                <p>
+                    O objetivo é oferecer uma ferramenta confiável que permita aos usuários compreender e quantificar o impacto 
+                    ambiental de suas atividades cotidianas, fornecendo dados baseados em evidências científicas.
+                </p>
+            </section>
+
+            <!-- Fatores de Emissão -->
+            <section id="fatores-emissao" class="metodologia-section">
+                <h3><i class="fas fa-calculator me-2"></i>Fatores de Emissão Utilizados</h3>
+                
+                <div class="fator-emissao">
+                    <h5><strong>Energia Elétrica</strong></h5>
+                    <p><strong>Fator:</strong> 0.227 kg CO₂-eq/kWh</p>
+                    <p>
+                        Este valor considera todo o ciclo de vida da geração, transmissão e distribuição de energia no Brasil. 
+                        É baseado no estudo de <strong>Carvalho et al. (2021)</strong>, que calculou especificamente para o 
+                        mix elétrico brasileiro uma pegada mais abrangente que os fatores convencionais.
+                    </p>
+                </div>
+
+                <div class="fator-emissao">
+                    <h5><strong>Transporte</strong></h5>
+                    <ul>
+                        <li><strong>Carro:</strong> 0.12 kg CO₂/km</li>
+                        <li><strong>Moto:</strong> 0.07 kg CO₂/km</li>
+                        <li><strong>Ônibus:</strong> 0.04 kg CO₂/km</li>
+                        <li><strong>Voo nacional:</strong> 200 kg CO₂/viagem</li>
+                        <li><strong>Voo internacional:</strong> 800 kg CO₂/viagem</li>
+                    </ul>
+                    <p>
+                        Os fatores para transporte são médias baseadas em dados do <strong>GHG Protocol Brasil</strong> 
+                        e consideram diferentes tipos de veículos e combustíveis utilizados no país.
+                    </p>
+                </div>
+
+                <div class="fator-emissao">
+                    <h5><strong>Alimentação</strong></h5>
+                    <p>
+                        O cálculo é baseado na frequência de consumo de diferentes tipos de alimentos, 
+                        refletindo o alto impacto da produção de carne vermelha:
+                    </p>
+                    <ul>
+                        <li><strong>Carne vermelha:</strong> 5-80 kg CO₂/mês (conforme frequência)</li>
+                        <li><strong>Carne branca:</strong> 2-30 kg CO₂/mês (conforme frequência)</li>
+                        <li><strong>Laticínios:</strong> 1-25 kg CO₂/mês (conforme frequência)</li>
+                    </ul>
+                    <p>
+                        Fatores adaptados com base na grande diferença de emissões entre tipos de proteína, 
+                        conforme apontado por <strong>Vieira e Silva (2021)</strong> e dados da FAO.
+                    </p>
+                </div>
+
+                <div class="fator-emissao">
+                    <h5><strong>Resíduos</strong></h5>
+                    <p><strong>Fator:</strong> 0.96 kg CO₂-eq por kg de lixo</p>
+                    <p>
+                        Este fator é uma aproximação baseada em calculadoras de referência no Brasil, 
+                        incluindo metodologias da <strong>SOS Mata Atlântica</strong>, considerando o 
+                        tratamento típico de resíduos no país.
+                    </p>
+                </div>
+
+                <div class="fator-emissao">
+                    <h5><strong>Consumo</strong></h5>
+                    <ul>
+                        <li><strong>Roupas:</strong> 10 kg CO₂/peça nova</li>
+                        <li><strong>Eletrônicos:</strong> 300 kg CO₂/produto</li>
+                    </ul>
+                    <p>
+                        Valores estimados considerando o ciclo de vida completo dos produtos, 
+                        incluindo fabricação, transporte e descarte.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Categorias de Cálculo -->
+            <section id="categorias" class="metodologia-section">
+                <h3><i class="fas fa-layer-group me-2"></i>Categorias de Cálculo</h3>
+                
+                <h5>1. Transporte</h5>
+                <p>
+                    Inclui emissões de veículos pessoais (carro, moto), transporte público (ônibus) e aviação. 
+                    Os cálculos consideram as distâncias percorridas mensalmente e anualmente.
+                </p>
+
+                <h5>2. Energia Doméstica</h5>
+                <p>
+                    Abrange o consumo de eletricidade e gás doméstico (botijão). O fator de eletricidade 
+                    reflete o mix energético brasileiro atual.
+                </p>
+
+                <h5>3. Alimentação</h5>
+                <p>
+                    Baseada na frequência de consumo de diferentes tipos de alimentos, permitindo uma 
+                    avaliação mais precisa que categorias genéricas de dieta.
+                </p>
+
+                <h5>4. Consumo</h5>
+                <p>
+                    Considera a compra de roupas novas e produtos eletrônicos, itens com alto impacto 
+                    ambiental na fabricação.
+                </p>
+
+                <h5>5. Resíduos</h5>
+                <p>
+                    Nova categoria que considera a quantidade de lixo gerada mensalmente e seu 
+                    impacto no processo de tratamento e disposição final.
+                </p>
+            </section>
+
+            <!-- Limitações -->
+            <section id="limitacoes" class="metodologia-section">
+                <h3><i class="fas fa-exclamation-triangle me-2"></i>Limitações e Considerações</h3>
+                
+                <div class="alert alert-warning">
+                    <h5><i class="fas fa-info-circle me-2"></i>Importante</h5>
+                    <ul class="mb-0">
+                        <li>Esta calculadora fornece uma <strong>estimativa</strong> baseada em médias e fatores gerais</li>
+                        <li>Os valores podem variar significativamente com base em fatores específicos não considerados</li>
+                        <li>Deve ser usada para fins de <strong>conscientização e comparação</strong>, não como medição absoluta</li>
+                        <li>Alguns impactos indiretos podem não estar completamente capturados</li>
+                        <li>Os fatores são atualizados periodicamente conforme novas pesquisas se tornam disponíveis</li>
+                    </ul>
+                </div>
+
+                <h5>Precisão dos Resultados</h5>
+                <p>
+                    Os resultados representam uma aproximação baseada em dados médios. Para avaliações 
+                    mais precisas, recomendamos consultar especialistas em sustentabilidade ou realizar 
+                    auditorias detalhadas de carbono.
+                </p>
+            </section>
+
+            <!-- Referências -->
+            <section id="referencias" class="metodologia-section">
+                <div class="reference-list">
+                    <h4><i class="fas fa-book me-2"></i>Referências Científicas</h4>
+                    <ol>
+                        <li>
+                            <strong>Carvalho, A. et al. (2021).</strong> "Life cycle assessment of the Brazilian electricity mix: 
+                            Environmental and energy security impacts." <em>Energy Policy</em>, 149, 112045.
+                        </li>
+                        <li>
+                            <strong>Vieira, L. C., & Silva, M. R. (2021).</strong> "Carbon footprint of food consumption patterns 
+                            in Brazil: A comprehensive analysis." <em>Journal of Cleaner Production</em>, 295, 126398.
+                        </li>
+                        <li>
+                            <strong>GHG Protocol Brasil.</strong> "Fatores de Emissão para Inventários de GEE." 
+                            Programa Brasileiro GHG Protocol, 2021.
+                        </li>
+                        <li>
+                            <strong>SOS Mata Atlântica.</strong> "Calculadora de Pegada de Carbono." 
+                            Metodologia de cálculo de resíduos sólidos urbanos.
+                        </li>
+                        <li>
+                            <strong>FAO (2019).</strong> "The State of Food and Agriculture 2019: Moving forward on food loss 
+                            and waste reduction." Food and Agriculture Organization of the United Nations.
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
+            <!-- Disclaimer -->
+            <div class="disclaimer">
+                <h5><i class="fas fa-shield-alt me-2"></i>Isenção de Responsabilidade</h5>
+                <p class="mb-0">
+                    Esta calculadora fornece estimativas baseadas em metodologias reconhecidas e deve ser usada 
+                    para fins de conscientização e educação ambiental. Os valores apresentados podem variar de 
+                    acordo com circunstâncias específicas não contempladas nos cálculos. Para decisões importantes 
+                    relacionadas à sustentabilidade, recomendamos a consulta a especialistas qualificados.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript para navegação suave -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Smooth scrolling para links da navegação
+    const navLinks = document.querySelectorAll('.metodologia-nav .nav-link');
+    
+    navLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('href').substring(1);
+            const targetElement = document.getElementById(targetId);
+            
+            if (targetElement) {
+                targetElement.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+                
+                // Atualizar link ativo
+                navLinks.forEach(l => l.classList.remove('active'));
+                this.classList.add('active');
+            }
+        });
+    });
+    
+    // Destacar seção atual durante o scroll
+    window.addEventListener('scroll', function() {
+        const sections = ['introducao', 'fatores-emissao', 'categorias', 'limitacoes', 'referencias'];
+        const scrollPosition = window.scrollY + 100;
+        
+        sections.forEach(sectionId => {
+            const section = document.getElementById(sectionId);
+            const navLink = document.querySelector(`a[href="#${sectionId}"]`);
+            
+            if (section && navLink) {
+                const sectionTop = section.offsetTop;
+                const sectionBottom = sectionTop + section.offsetHeight;
+                
+                if (scrollPosition >= sectionTop && scrollPosition < sectionBottom) {
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    navLink.classList.add('active');
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

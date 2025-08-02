@@ -8,11 +8,11 @@ class CalculoPegadaCarbonoAdmin(admin.ModelAdmin):
         'usuario_nome', 'data_calculo', 'pegada_total_mensal', 
         'pegada_total_anual', 'classificacao_pegada'
     ]
-    list_filter = ['data_calculo', 'tipo_dieta']
+    list_filter = ['data_calculo', 'frequencia_carne_vermelha']
     search_fields = ['usuario_nome', 'usuario_email']
     readonly_fields = [
         'pegada_transporte', 'pegada_energia', 'pegada_alimentacao', 
-        'pegada_consumo', 'pegada_total_mensal', 'pegada_total_anual'
+        'pegada_consumo', 'pegada_residuos', 'pegada_total_mensal', 'pegada_total_anual'
     ]
     date_hierarchy = 'data_calculo'
     ordering = ['-data_calculo']
@@ -33,13 +33,16 @@ class CalculoPegadaCarbonoAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
         ('Alimentação e Consumo', {
-            'fields': ('tipo_dieta', 'roupas_novas_mes', 'produtos_eletronicos_ano'),
+            'fields': (
+                'frequencia_carne_vermelha', 'frequencia_carne_branca', 'frequencia_laticinios',
+                'kg_lixo_mes', 'roupas_novas_mes', 'produtos_eletronicos_ano'
+            ),
             'classes': ('collapse',)
         }),
         ('Resultados Calculados', {
             'fields': (
                 'pegada_transporte', 'pegada_energia', 'pegada_alimentacao',
-                'pegada_consumo', 'pegada_total_mensal', 'pegada_total_anual'
+                'pegada_consumo', 'pegada_residuos', 'pegada_total_mensal', 'pegada_total_anual'
             ),
             'classes': ('collapse',)
         })

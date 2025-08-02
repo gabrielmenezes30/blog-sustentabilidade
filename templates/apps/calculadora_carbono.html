@@ -199,18 +199,58 @@
                     </div>
                 </div>
 
-                <!-- Etapa {% if user_logado %}3{% else %}4{% endif %}: Alimentação e Consumo -->
+                <!-- Etapa {% if user_logado %}3{% else %}4{% endif %}: Alimentação -->
                 <div class="form-step" data-step="{% if user_logado %}4{% else %}5{% endif %}">
                     <div class="form-section">
                         <h4 class="text-success mb-4">
-                            <i class="fas fa-utensils me-2"></i>Alimentação e Consumo
+                            <i class="fas fa-utensils me-2"></i>Alimentação
+                        </h4>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">{{ form.frequencia_carne_vermelha.label }}</label>
+                                {{ form.frequencia_carne_vermelha }}
+                                <div class="form-text">Boi, porco, cordeiro</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">{{ form.frequencia_carne_branca.label }}</label>
+                                {{ form.frequencia_carne_branca }}
+                                <div class="form-text">Frango, peixe, outros</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label fw-bold">{{ form.frequencia_laticinios.label }}</label>
+                                {{ form.frequencia_laticinios }}
+                                <div class="form-text">Leite, queijo, iogurte</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etapa {% if user_logado %}4{% else %}5{% endif %}: Resíduos -->
+                <div class="form-step" data-step="{% if user_logado %}5{% else %}6{% endif %}">
+                    <div class="form-section">
+                        <h4 class="text-warning mb-4">
+                            <i class="fas fa-trash me-2"></i>Resíduos
                         </h4>
                         
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold">{{ form.tipo_dieta.label }}</label>
-                                {{ form.tipo_dieta }}
+                                <label class="form-label fw-bold">{{ form.kg_lixo_mes.label }}</label>
+                                {{ form.kg_lixo_mes }}
+                                <div class="form-text">{{ form.kg_lixo_mes.help_text }}</div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Etapa {% if user_logado %}5{% else %}6{% endif %}: Consumo -->
+                <div class="form-step" data-step="{% if user_logado %}6{% else %}7{% endif %}">
+                    <div class="form-section">
+                        <h4 class="text-info mb-4">
+                            <i class="fas fa-shopping-cart me-2"></i>Consumo
+                        </h4>
+                        
+                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label fw-bold">{{ form.roupas_novas_mes.label }}</label>
                                 {{ form.roupas_novas_mes }}
@@ -305,7 +345,7 @@
 
 <script>
 let currentStep = 1;
-const totalSteps = {% if user_logado %}4{% else %}5{% endif %};
+const totalSteps = {% if user_logado %}6{% else %}7{% endif %};
 const userLogado = {% if user_logado %}true{% else %}false{% endif %};
 
 function updateProgress() {

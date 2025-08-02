@@ -61,6 +61,11 @@
                             <i class="fas fa-info-circle me-1"></i>Sobre
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'blog:metodologia' %}">
+                            <i class="fas fa-microscope me-1"></i>Metodologia
+                        </a>
+                    </li>
                 </ul>
                 
                 <!-- User Authentication -->
@@ -152,6 +157,8 @@
                         <li><a href="{% url 'blog:home' %}" class="text-muted text-decoration-none">Início</a></li>
                         <li><a href="{% url 'blog:lista_posts' %}" class="text-muted text-decoration-none">Posts</a></li>
                         <li><a href="{% url 'blog:dicas_sustentaveis' %}" class="text-muted text-decoration-none">Dicas</a></li>
+                        <li><a href="{% url 'apps:lista_apps' %}" class="text-muted text-decoration-none">Ferramentas</a></li>
+                        <li><a href="{% url 'blog:metodologia' %}" class="text-muted text-decoration-none">Metodologia</a></li>
                         <li><a href="{% url 'blog:sobre' %}" class="text-muted text-decoration-none">Sobre</a></li>
                     </ul>
                 </div>

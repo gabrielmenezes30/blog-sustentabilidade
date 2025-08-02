@@ -10,4 +10,5 @@ urlpatterns = [
     path('categorias/', views.lista_categorias, name='lista_categorias'),
     path('dicas/', views.dicas_sustentaveis, name='dicas_sustentaveis'),
     path('sobre/', views.sobre, name='sobre'),
+    path('metodologia/', views.metodologia, name='metodologia'),
 ]

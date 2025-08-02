@@ -57,17 +57,29 @@ class CalculoPegadaCarbono(models.Model):
     )
     
     # Alimentação
-    DIETA_CHOICES = [
-        ('carnivora', 'Carnívora (come carne regularmente)'),
-        ('onivora', 'Onívora (come carne ocasionalmente)'),
-        ('vegetariana', 'Vegetariana'),
-        ('vegana', 'Vegana'),
+    CHOICES_FREQUENCIA = [
+        ('nunca', 'Nunca ou raramente'),
+        ('pouco', '1-2 vezes/semana'),
+        ('medio', '3-5 vezes/semana'),
+        ('muito', 'Todos os dias'),
     ]
-    tipo_dieta = models.CharField(
-        max_length=20, 
-        choices=DIETA_CHOICES, 
-        default='onivora',
-        verbose_name="Tipo de dieta"
+    frequencia_carne_vermelha = models.CharField(
+        max_length=10, 
+        choices=CHOICES_FREQUENCIA, 
+        default='medio',
+        verbose_name="Com que frequência você come carne vermelha?"
+    )
+    frequencia_carne_branca = models.CharField(
+        max_length=10, 
+        choices=CHOICES_FREQUENCIA, 
+        default='medio',
+        verbose_name="Com que frequência você come frango ou porco?"
+    )
+    frequencia_laticinios = models.CharField(
+        max_length=10, 
+        choices=CHOICES_FREQUENCIA, 
+        default='medio',
+        verbose_name="Com que frequência você consome laticínios (leite, queijo, iogurte)?"
     )
     
     # Consumo
@@ -82,11 +94,19 @@ class CalculoPegadaCarbono(models.Model):
         verbose_name="Produtos eletrônicos comprados por ano"
     )
     
+    # Resíduos
+    kg_lixo_mes = models.FloatField(
+        default=30, 
+        validators=[MinValueValidator(0)],
+        verbose_name="Quilos de lixo gerados por mês"
+    )
+    
     # Resultados calculados
     pegada_transporte = models.FloatField(default=0, verbose_name="Pegada do transporte (kg CO2)")
     pegada_energia = models.FloatField(default=0, verbose_name="Pegada da energia (kg CO2)")
     pegada_alimentacao = models.FloatField(default=0, verbose_name="Pegada da alimentação (kg CO2)")
     pegada_consumo = models.FloatField(default=0, verbose_name="Pegada do consumo (kg CO2)")
+    pegada_residuos = models.FloatField(default=0, verbose_name="Pegada dos resíduos (kg CO2)")
     pegada_total_mensal = models.FloatField(default=0, verbose_name="Pegada total mensal (kg CO2)")
     pegada_total_anual = models.FloatField(default=0, verbose_name="Pegada total anual (kg CO2)")
     
@@ -106,6 +126,10 @@ class CalculoPegadaCarbono(models.Model):
     @property
     def co2_consumo_ano(self):
         return self.pegada_consumo * 12
+    
+    @property
+    def co2_residuos_ano(self):
+        return self.pegada_residuos * 12
     
     @property
     def total_co2_ano(self):
@@ -129,16 +153,18 @@ class CalculoPegadaCarbono(models.Model):
             'onibus_km': 0.04,  # kg CO2 por km
             'voo_nacional': 200,  # kg CO2 por viagem
             'voo_internacional': 800,  # kg CO2 por viagem
-            'eletricidade_kwh': 0.074,  # kg CO2 por kWh (Brasil)
+            'eletricidade_kwh': 0.227,  # kg CO2 por kWh (Brasil) - Carvalho et al. (2021)
             'gas_botijao': 45,  # kg CO2 por botijão
-            'dieta': {
-                'carnivora': 70,  # kg CO2 por mês
-                'onivora': 50,
-                'vegetariana': 30,
-                'vegana': 20,
-            },
             'roupa_nova': 10,  # kg CO2 por peça
             'eletronico': 300,  # kg CO2 por produto
+            'lixo_kg': 0.96,  # kg CO2 por kg de lixo (SOS Mata Atlântica)
+        }
+        
+        # Emissões detalhadas de alimentação (kg CO2 por mês)
+        emissoes_dieta = {
+            'carne_vermelha': {'nunca': 5, 'pouco': 25, 'medio': 50, 'muito': 80},
+            'carne_branca': {'nunca': 2, 'pouco': 10, 'medio': 20, 'muito': 30},
+            'laticinios': {'nunca': 1, 'pouco': 8, 'medio': 15, 'muito': 25},
         }
         
         # Cálculo transporte (mensal)
@@ -156,8 +182,13 @@ class CalculoPegadaCarbono(models.Model):
             (self.gas_botijao_mes * fatores['gas_botijao'])
         )
         
-        # Cálculo alimentação (mensal)
-        self.pegada_alimentacao = fatores['dieta'].get(self.tipo_dieta, 50)
+        # Cálculo alimentação (mensal) - baseado na frequência de consumo
+        pegada_alimentacao_mensal = (
+            emissoes_dieta['carne_vermelha'][self.frequencia_carne_vermelha] +
+            emissoes_dieta['carne_branca'][self.frequencia_carne_branca] +
+            emissoes_dieta['laticinios'][self.frequencia_laticinios]
+        )
+        self.pegada_alimentacao = pegada_alimentacao_mensal
         
         # Cálculo consumo (mensal)
         self.pegada_consumo = (
@@ -165,12 +196,16 @@ class CalculoPegadaCarbono(models.Model):
             (self.produtos_eletronicos_ano * fatores['eletronico'] / 12)
         )
         
+        # Cálculo resíduos (mensal)
+        self.pegada_residuos = self.kg_lixo_mes * fatores['lixo_kg']
+        
         # Total mensal e anual
         self.pegada_total_mensal = (
             self.pegada_transporte + 
             self.pegada_energia + 
             self.pegada_alimentacao + 
-            self.pegada_consumo
+            self.pegada_consumo +
+            self.pegada_residuos
         )
         self.pegada_total_anual = self.pegada_total_mensal * 12
         
@@ -224,7 +259,8 @@ class CalculoPegadaCarbono(models.Model):
                 'impacto': 'Economia de 10-20% no consumo elétrico'
             })
         
-        if self.tipo_dieta in ['carnivora', 'onivora']:
+        if (self.frequencia_carne_vermelha in ['medio', 'muito'] or 
+            self.frequencia_carne_branca in ['medio', 'muito']):
             dicas.append({
                 'categoria': 'Alimentação',
                 'dica': 'Reduza o consumo de carne ou tenha dias vegetarianos',

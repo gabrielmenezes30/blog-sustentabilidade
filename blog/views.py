@@ -131,3 +131,7 @@ def dicas_sustentaveis(request):
 def sobre(request):
     """Página sobre o blog"""
     return render(request, 'blog/sobre.html')
+
+def metodologia(request):
+    """Página de metodologia da calculadora de pegada de carbono"""
+    return render(request, 'blog/metodologia.html')

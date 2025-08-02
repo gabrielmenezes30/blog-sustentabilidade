@@ -96,8 +96,9 @@ def resultado_carbono(request, calculo_id):
         ).order_by('-reducao_estimada_kg_ano')[:2]
         dicas_personalizadas.extend(dicas_energia)
     
-    # Dicas de alimentação baseadas na dieta
-    if calculo.tipo_dieta in ['carnivora', 'onivora']:
+    # Dicas de alimentação baseadas na frequência de consumo
+    if (calculo.frequencia_carne_vermelha in ['medio', 'muito'] or 
+        calculo.frequencia_carne_branca in ['medio', 'muito']):
         dicas_alimentacao = DicaReducaoCarbono.objects.filter(
             categoria='alimentacao', 
             ativa=True
@@ -209,14 +210,15 @@ def resultado_carbono(request, calculo_id):
     
     # Preparar dados para gráficos
     dados_grafico = {
-        'categorias': ['Transporte', 'Energia', 'Alimentação', 'Consumo'],
+        'categorias': ['Transporte', 'Energia', 'Alimentação', 'Consumo', 'Resíduos'],
         'valores': [
             round(calculo.pegada_transporte, 1),
             round(calculo.pegada_energia, 1),
             round(calculo.pegada_alimentacao, 1),
-            round(calculo.pegada_consumo, 1)
+            round(calculo.pegada_consumo, 1),
+            round(calculo.pegada_residuos, 1)
         ],
-        'cores': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0']
+        'cores': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
     }
     
     # Calcular comparações para o template
@@ -267,19 +269,26 @@ def api_calcular_pegada(request):
             # Fatores de emissão simplificados
             fatores = {
                 'carro_km': 0.12,
-                'eletricidade_kwh': 0.074,
-                'dieta_carnivora': 70,
-                'dieta_vegetariana': 30,
+                'eletricidade_kwh': 0.227,  # Atualizado
+                'carne_vermelha': {'nunca': 5, 'pouco': 25, 'medio': 50, 'muito': 80},
+                'carne_branca': {'nunca': 2, 'pouco': 10, 'medio': 20, 'muito': 30},
+                'laticinios': {'nunca': 1, 'pouco': 8, 'medio': 15, 'muito': 25},
             }
             
             # Cálculo simplificado
             km_carro = float(data.get('km_carro', 0))
             kwh_eletricidade = float(data.get('kwh_eletricidade', 0))
-            tipo_dieta = data.get('tipo_dieta', 'onivora')
+            freq_carne_vermelha = data.get('freq_carne_vermelha', 'medio')
+            freq_carne_branca = data.get('freq_carne_branca', 'medio')
+            freq_laticinios = data.get('freq_laticinios', 'medio')
             
             pegada_transporte = km_carro * fatores['carro_km']
             pegada_energia = kwh_eletricidade * fatores['eletricidade_kwh']
-            pegada_alimentacao = fatores.get(f'dieta_{tipo_dieta}', 50)
+            pegada_alimentacao = (
+                fatores['carne_vermelha'].get(freq_carne_vermelha, 50) +
+                fatores['carne_branca'].get(freq_carne_branca, 20) +
+                fatores['laticinios'].get(freq_laticinios, 15)
+            )
             
             pegada_total = pegada_transporte + pegada_energia + pegada_alimentacao
             
