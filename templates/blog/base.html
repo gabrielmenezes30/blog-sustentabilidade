@@ -47,21 +47,6 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'apps:lista_apps' %}">
-                            <i class="fas fa-calculator me-1"></i>Ferramentas
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'blog:lista_categorias' %}">
-                            <i class="fas fa-tags me-1"></i>Categorias
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'blog:sobre' %}">
-                            <i class="fas fa-info-circle me-1"></i>Sobre
-                        </a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link" href="{% url 'blog:metodologia' %}">
                             <i class="fas fa-microscope me-1"></i>Metodologia
                         </a>
@@ -103,13 +88,6 @@
                     {% endif %}
                 </ul>
                 
-                <!-- Search Form -->
-                <form class="d-flex ms-3" method="get" action="{% url 'blog:lista_posts' %}">
-                    <input class="form-control me-2" type="search" name="busca" placeholder="Buscar..." value="{{ request.GET.busca }}">
-                    <button class="btn btn-outline-success" type="submit">
-                        <i class="fas fa-search"></i>
-                    </button>
-                </form>
             </div>
         </div>
     </nav>
